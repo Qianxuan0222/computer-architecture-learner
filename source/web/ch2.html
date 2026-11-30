@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计算机系统结构 · 第二章 一对一学习器</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1f2430; --muted:#5b6474;
+    --line:#e2e7f0; --brand:#4f46e5; --brand2:#0ea5a4;
+    --blue:#eef2ff; --blue-b:#c7d2fe; --amber:#fff7e6; --amber-b:#fcd34d;
+    --red:#fee2e2; --red-b:#fca5a5; --green:#e8f7ef; --green-b:#86efac;
+    --orange:#fff1e6; --orange-b:#fdba74;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.7;font-size:16px;
+  }
+  header.topbar{
+    position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:16px;padding:10px 22px;flex-wrap:wrap;
+  }
+  .brand{font-weight:700;font-size:16px;letter-spacing:.2px}
+  .brand small{color:var(--muted);font-weight:500;font-size:12px;margin-left:6px}
+  .tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+  .tabs button{
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    padding:7px 13px;border-radius:999px;font-size:13px;cursor:pointer;transition:.15s;
+  }
+  .tabs button:hover{background:#f8faff}
+  .tabs button.active{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  #progressbar{height:3px;background:var(--line);position:relative}
+  #progressbar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .3s}
+
+  .wrap{max-width:1040px;margin:0 auto;padding:22px 18px 60px}
+  .layout{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:start}
+  @media(max-width:820px){.layout{grid-template-columns:1fr}}
+  .sidebar{position:sticky;top:70px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;max-height:calc(100vh - 90px);overflow:auto}
+  .sidebar .mod{margin-bottom:6px}
+  .sidebar .mod>.mtitle{font-size:12px;font-weight:700;color:var(--brand);padding:8px 10px 4px;letter-spacing:.3px}
+  .sidebar .lesson{display:flex;gap:6px;align-items:center;padding:7px 10px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--muted)}
+  .sidebar .lesson:hover{background:#f4f6ff}
+  .sidebar .lesson.active{background:var(--blue);color:var(--brand);font-weight:600}
+  .sidebar .lesson.done::after{content:"✓";margin-left:auto;color:var(--brand2);font-weight:700}
+  .sidebar .lesson .dot{width:6px;height:6px;border-radius:50%;background:var(--line);flex:none}
+  .sidebar .lesson.active .dot{background:var(--brand)}
+
+  .stage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 28px;min-height:420px}
+  .stage-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .crumb{font-size:12px;color:var(--muted)}
+  .badge{font-size:11px;padding:2px 9px;border-radius:999px;font-weight:700}
+  .badge.key{background:var(--red);color:#b91c1c}
+  .badge.calc{background:#fff3d6;color:#b45309}
+  .badge.star{background:var(--blue);color:var(--brand)}
+  h2.ltitle{font-size:22px;margin:4px 0 2px}
+  h3.stitle{font-size:15px;color:var(--brand);margin:18px 0 8px}
+
+  .stepbox{animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card{padding:16px 18px;border-radius:14px;margin:12px 0}
+  .goal{background:linear-gradient(90deg,#eef2ff,#f5f3ff);border:1px solid var(--blue-b)}
+  .concept{background:var(--blue);border:1px solid var(--blue-b)}
+  .analogy{background:var(--amber);border:1px solid var(--amber-b)}
+  .keybox{background:var(--red);border:1px solid var(--red-b)}
+  .tipbox{background:var(--green);border:1px solid var(--green-b)}
+  .mistake{background:var(--orange);border:1px solid var(--orange-b)}
+  .card .lab{font-weight:700;font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .card p{margin:4px 0}
+  .mono{font-family:"Cascadia Code",Consolas,"Courier New",monospace}
+  .formula{background:#0f172a;color:#e2e8f0;padding:14px 18px;border-radius:12px;font-size:15px;margin:10px 0;overflow-x:auto}
+  .formula .hl{color:#fcd34d}
+  table.tt{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+  table.tt th,table.tt td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  table.tt th{background:#f7f9fc;color:var(--muted);font-weight:700}
+  table.tt tr:nth-child(even){background:#fbfcfe}
+  .sub{color:var(--muted);font-size:13px}
+  .hl-red{color:#dc2626;font-weight:700}
+  .hl-blue{color:var(--brand);font-weight:700}
+  .hl-teal{color:var(--brand2);font-weight:700}
+
+  details.example{border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
+  details.example>summary{cursor:pointer;list-style:none;padding:12px 16px;background:#f8faff;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--ink)}
+  details.example>summary::-webkit-details-marker{display:none}
+  details.example>summary::after{content:"展开 ▾";margin-left:auto;color:var(--brand);font-size:12px}
+  details.example[open]>summary::after{content:"收起 ▴"}
+  details.example .body{padding:14px 18px;border-top:1px dashed var(--line)}
+  .stepnum{display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--brand);color:#fff;font-size:12px;font-weight:700;margin-right:8px}
+
+  .check{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0;background:#fbfcff}
+  .check .q{font-weight:600;margin-bottom:10px}
+  .check .opt{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:7px 0;cursor:pointer;background:#fff;transition:.12s}
+  .check .opt:hover{border-color:var(--brand)}
+  .check .opt.correct{background:#e8f7ef;border-color:#22c55e;font-weight:600}
+  .check .opt.wrong{background:var(--red);border-color:#ef4444}
+  .check .explain{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);color:var(--muted);font-size:14px}
+  .check.answered .explain{display:block}
+
+  .navrow{display:flex;align-items:center;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+  .btn{border:none;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:#4338ca}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted)}
+  .btn.ghost:hover{background:#f5f7ff}
+  .btn:disabled{opacity:.4;cursor:default}
+  .dots{display:flex;gap:5px;margin:0 auto}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--line);display:block}
+  .dots i.on{background:var(--brand)}
+
+  /* 首页 */
+  .hero{padding:8px 2px 6px}
+  .hero h1{font-size:26px;margin-bottom:6px}
+  .hero p{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:16px 0}
+  .modcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;transition:.15s}
+  .modcard:hover{border-color:var(--brand);transform:translateY(-2px)}
+  .modcard .ic{font-size:22px}
+  .modcard h4{font-size:15px;margin:6px 0 2px}
+  .modcard .cnt{font-size:12px;color:var(--muted)}
+  .examhint{background:linear-gradient(90deg,#eef2ff,#f0fdfa);border:1px solid var(--blue-b);border-radius:14px;padding:16px 18px;margin:14px 0}
+
+  /* 练题 / 测验 / 卡片 */
+  .center{max-width:760px;margin:0 auto}
+  .pcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px 26px}
+  .pcard h3{font-size:16px;margin-bottom:6px}
+  .pcard .prob{font-size:15px;margin:12px 0;line-height:1.9}
+  .pcard input[type=number]{width:160px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px}
+  .pcard input:focus{outline:none;border-color:var(--brand)}
+  .result{margin:12px 0;padding:12px 14px;border-radius:10px;font-size:14px;display:none}
+  .result.ok{display:block;background:var(--green);border:1px solid var(--green-b)}
+  .result.no{display:block;background:var(--red);border:1px solid var(--red-b)}
+  .steps{margin-top:10px;padding:14px 16px;background:#0f172a;color:#e2e8f0;border-radius:12px;font-size:14px;line-height:1.9;display:none}
+  .steps code{color:#fcd34d;font-family:"Cascadia Code",Consolas,monospace}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  /* flashcards */
+  .flashwrap{max-width:720px;margin:0 auto}
+  .flash{perspective:1200px;height:270px;margin:18px 0}
+  .flash-inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+  .flash.flipped .flash-inner{transform:rotateY(180deg)}
+  .flash-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;padding:28px;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line);background:#fff}
+  .flash-back{transform:rotateY(180deg);background:linear-gradient(135deg,#eef2ff,#f0fdfa)}
+  .flash-face .tag{font-size:12px;color:var(--brand);font-weight:700;margin-bottom:10px;letter-spacing:1px}
+  .flash-face .txt{font-size:18px;line-height:1.6}
+  .flash-hint{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+  .flashctl{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px}
+  .pagenum{font-size:13px;color:var(--muted)}
+
+  .scorebig{font-size:42px;font-weight:800;color:var(--brand)}
+  .kmap{font-size:14px;background:#0f172a;color:#cbd5e1;border-radius:14px;padding:18px 20px;line-height:2;overflow:auto}
+  .kmap b{color:#fcd34d}
+  .kmap .c1{color:#93c5fd}.kmap .c2{color:#86efac}.kmap .c3{color:#fca5a5}
+  /* 答疑 */
+  .qa-wrap{max-width:840px;margin:0 auto}
+  .qa-search{display:flex;gap:10px;margin-top:4px}
+  .qa-search input{flex:1;padding:13px 16px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;font-family:inherit}
+  .qa-search input:focus{outline:none;border-color:var(--brand)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer;color:var(--muted);transition:.12s}
+  .chip:hover{border-color:var(--brand);color:var(--brand)}
+  .qa-result{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0;background:#fff}
+  .qa-q{font-weight:700;margin-bottom:8px;font-size:15px}
+  .qa-a{font-size:15px;line-height:1.9}
+  .qa-a b{color:var(--brand);font-weight:700}
+  .qa-foot{margin-top:10px}
+  .qa-foot a{color:var(--brand);font-size:13px;cursor:pointer;font-weight:600}
+  .qa-none{text-align:center;color:var(--muted);padding:26px 0;line-height:2}
+
+  /* 悬浮 AI 答疑窗 */
+  .qa-fab{position:fixed;right:22px;bottom:22px;z-index:1000;display:flex;align-items:center;gap:8px;height:56px;padding:0 20px 0 16px;border-radius:999px;background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 10px 28px rgba(79,70,229,.42);user-select:none;transition:transform .15s,box-shadow .15s}
+  .qa-fab:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 14px 34px rgba(79,70,229,.5)}
+  .qa-fab-ico{font-size:22px;line-height:1}
+  .qa-panel{position:fixed;right:22px;bottom:92px;z-index:1001;width:390px;max-width:calc(100vw - 24px);height:min(620px,78vh);background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 28px 70px rgba(15,23,42,.32);display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none;transform:translateY(18px) scale(.98);transition:opacity .22s,transform .22s}
+  .qa-panel.open{opacity:1;pointer-events:auto;transform:none}
+  .qa-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff}
+  .qa-head-t{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+  .qa-dot{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.28)}
+  .qa-head-btns button{border:none;background:rgba(255,255,255,.18);color:#fff;width:30px;height:30px;border-radius:9px;font-size:15px;cursor:pointer;margin-left:6px;transition:.12s}
+  .qa-head-btns button:hover{background:rgba(255,255,255,.32)}
+  .qa-msgs{flex:1;overflow-y:auto;padding:14px;background:#f6f8fc;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+  .msg{display:flex;flex-direction:column;max-width:86%}
+  .msg .who{font-size:11px;color:var(--muted);margin:0 4px 3px}
+  .msg.user{align-self:flex-end;align-items:flex-end}
+  .msg.ai{align-self:flex-start}
+  .msg .bubble{padding:10px 13px;border-radius:15px;font-size:14px;line-height:1.75;word-break:break-word}
+  .msg.user .bubble{background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff;border-bottom-right-radius:4px}
+  .msg.ai .bubble{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px;box-shadow:0 2px 6px rgba(15,23,42,.05)}
+  .msg.ai .bubble b{color:var(--brand)}
+  .msg.ai .bubble code{background:#eef2ff;color:#4338ca;padding:1px 5px;border-radius:5px;font-size:13px}
+  .msg .qa-foot{margin-top:8px}
+  .msg .qa-foot a{color:var(--brand);font-size:13px;font-weight:600;cursor:pointer}
+  .typing .bubble{display:flex;gap:5px;align-items:center;padding:14px 16px}
+  .tdot{width:7px;height:7px;border-radius:50%;background:#c7d2fe;animation:td 1.2s infinite}
+  .tdot:nth-child(2){animation-delay:.2s}.tdot:nth-child(3){animation-delay:.4s}
+  @keyframes td{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+  .qa-inputbar{padding:10px 12px;border-top:1px solid var(--line);background:#fff;display:flex;flex-direction:column;gap:8px}
+  .qa-inputbar textarea{width:100%;resize:none;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;font-family:inherit;font-size:14px;line-height:1.6;max-height:110px;background:#fbfcff}
+  .qa-inputbar textarea:focus{outline:none;border-color:var(--brand);background:#fff}
+  .qa-btns{display:flex;justify-content:space-between;gap:8px}
+  .qa-mini{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .qa-mini:hover{border-color:var(--brand);color:var(--brand)}
+  .qa-send{border:none;background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff;border-radius:10px;padding:8px 18px;font-size:14px;font-weight:700;cursor:pointer;transition:.12s}
+  .qa-send:hover{filter:brightness(1.08)}
+  .qa-status{font-size:11px;color:var(--muted);padding:0 14px 9px;background:#fff}
+  .qa-head{cursor:move}
+  .qa-resizer{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:5;background:linear-gradient(135deg,transparent 50%,rgba(79,70,229,.38) 50%);border-bottom-right-radius:20px}
+  @media(max-width:560px){
+    .qa-fab{right:14px;bottom:14px}
+    .qa-panel{right:0;left:0;bottom:0;width:100%;max-width:100%;height:86vh;border-radius:20px 20px 0 0}
+    .qa-head{cursor:default}
+    .qa-resizer{display:none}
+  }
+
+  /* 知识补充（右侧抽屉） */
+  .topks{margin-left:8px;border:1px solid var(--line);background:#fff;color:var(--brand);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s}
+  .topks:hover{background:#eef2ff;border-color:var(--brand)}
+  .ks-backdrop2{position:fixed;inset:0;z-index:1080;background:rgba(15,23,42,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+  .ks-backdrop2.open{opacity:1;pointer-events:auto}
+  .ks-drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100vw);background:#fff;z-index:1081;box-shadow:-18px 0 60px rgba(15,23,42,.28);transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+  .ks-drawer.open{transform:none}
+  .ks-dhead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff}
+  .ks-dhead .t{font-weight:700;font-size:16px}
+  .ks-dhead .x{border:none;background:rgba(255,255,255,.18);color:#fff;width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:15px}
+  .ks-tabb{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fbfcff}
+  .ks-tabb button{flex:1;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:10px;padding:8px;font-size:13px;font-weight:600;cursor:pointer}
+  .ks-tabb button.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .ks-dbody{flex:1;overflow:auto;padding:14px 16px;background:#fff}
+  .ks-search{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;margin-bottom:10px;background:#fbfcff;font-family:inherit}
+  .ks-search:focus{outline:none;border-color:var(--brand)}
+  .ks-group{font-size:12px;font-weight:700;color:var(--brand);margin:14px 0 6px;letter-spacing:.3px}
+  .ks-entry{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#fff;overflow:hidden}
+  .ks-entry summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:600;list-style:none;display:flex;align-items:center;gap:6px}
+  .ks-entry summary::-webkit-details-marker{display:none}
+  .ks-entry summary::after{content:"▾";margin-left:auto;color:var(--muted);font-size:12px}
+  .ks-entry[open] summary::after{content:"▴"}
+  .ks-entry .ans{padding:0 12px 10px;font-size:13px;line-height:1.8;color:#334155}
+  .ks-entry .ans b{color:var(--brand)}
+  .ks-go{display:inline-block;margin-top:8px;color:var(--brand);font-weight:600;cursor:pointer;font-size:12px}
+  .ks-none{color:var(--muted);font-size:13px;padding:10px 0}
+  .ks-note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fbfcff}
+  .ks-note .nt{width:100%;border:none;background:transparent;font-weight:700;font-size:14px;color:var(--ink);font-family:inherit;padding:2px 0;margin-bottom:4px}
+  .ks-note .nt:focus{outline:none}
+  .ks-note .nc{width:100%;min-height:64px;border:none;background:transparent;font-size:13px;line-height:1.7;font-family:inherit;color:#334155;resize:vertical}
+  .ks-note .nc:focus{outline:none}
+  .ks-note .meta{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+  .ks-note .del{color:#dc2626;cursor:pointer;font-size:12px}
+  .ks-addnote{width:100%;border:1px dashed var(--brand);background:#eef2ff;color:var(--brand);border-radius:12px;padding:10px;font-weight:600;cursor:pointer;margin-top:8px;font-size:13px}
+  .msg-ks{margin:6px 0 0 4px;align-self:flex-start;border:1px solid var(--line);background:#fff;color:var(--brand);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;cursor:pointer}
+  .msg-ks:hover{background:#eef2ff}
+  @media(max-width:560px){ .ks-drawer{width:100vw} }
+  /* 演示动画 */
+  .demo{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;background:#fbfcff}
+  .demo-title{font-weight:700;font-size:13px;color:var(--brand);margin-bottom:10px}
+  .demo-stage{position:relative}
+  .demo-row{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .demo-lb{width:56px;font-size:12px;color:var(--muted);flex:none}
+  .demo-track{flex:1;display:flex;height:24px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:#fff}
+  .demo-seg{display:flex;align-items:center;justify-content:center;font-size:11px;white-space:nowrap;overflow:hidden;transition:width .5s}
+  .demo-bar{height:20px;border-radius:6px;color:#1f2430;font-size:11px;padding:0 6px;display:flex;align-items:center;background:#c7d2fe;transition:width .4s,background .3s}
+  .demo-bar.hl{background:#fcd34d;box-shadow:0 0 0 2px #f59e0b inset}
+  .demo-log{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7;min-height:18px}
+  .demo-ctl{display:flex;gap:8px;margin-top:10px}
+  .demo-ctl button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--brand);cursor:pointer}
+  .demo-ctl button:hover{background:#eef2ff}
+  .demo-ctl button:disabled{opacity:.4;cursor:default}
+  /* 演示动画 v2 */
+  .demo2{border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0;background:linear-gradient(180deg,#fbfcff,#f6f7ff)}
+  .demo2-title{font-weight:800;font-size:14px;color:var(--brand);margin-bottom:10px}
+  .demo2-stage{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+  .demo2-svg{width:100%;height:auto;display:block}
+  .demo2-ctl{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .demo2-ctl button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;color:var(--brand);cursor:pointer;transition:.15s}
+  .demo2-ctl button:hover{background:#eef2ff}
+  .demo2-ctl button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .demo2-ctl button:disabled{opacity:.35;cursor:default}
+  .demo2-log{font-size:12.5px;color:#475569;margin-top:10px;line-height:1.7;min-height:20px}
+  .demo2-slider{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:8px 0}
+  .demo2-slider input[type=range]{flex:1;accent-color:var(--brand)}
+  .demo2-speed{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--muted)}
+  .huf-hide{opacity:0;transition:opacity .45s ease}
+  .huf-hide.show{opacity:1}
+
+  .msg-note{margin:4px 0 0 8px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+  .msg-note:disabled{opacity:.6;cursor:default}
+  .note-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .note-card{border:1px solid #e5e9f2;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
+  .note-top{display:flex;justify-content:space-between;font-size:12px;color:#64748b}
+  .note-tag{background:#eef2ff;color:#4338ca;border-radius:999px;padding:1px 8px;font-weight:700;margin-right:6px}
+  .note-title{font-weight:800;color:#1f2430;margin:6px 0 4px;font-size:14px}
+  .note-preview{font-size:12.5px;color:#475569;line-height:1.6;max-height:42px;overflow:hidden}
+  .note-acts{display:flex;gap:8px;margin-top:8px}
+  .note-acts button{border:1px solid #c7d2fe;background:#f8faff;color:#4338ca;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+  .note-modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:1200;display:none;align-items:center;justify-content:center;padding:12px}
+  .note-modal.open{display:flex}
+  .nm-box{width:min(960px,96vw);height:min(88vh,860px);background:#fff;border-radius:16px;display:flex;flex-direction:column;padding:14px 16px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+  .nm-head{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#1f2430}
+  .nm-hbtns button{border:0;background:#eef2ff;border-radius:8px;padding:6px 10px;cursor:pointer}
+  .nm-title{width:100%;font-size:18px;font-weight:800;border:1px solid #e5e9f2;border-radius:10px;padding:8px 10px;margin:8px 0 6px}
+  .nm-meta{font-size:12px;color:#64748b;margin-bottom:6px}
+  .nm-qa{max-height:120px;overflow:auto;font-size:12.5px;color:#475569;background:#f8fafc;border:1px dashed #e5e9f2;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+  .nm-qa .nm-q{margin-bottom:6px}
+  .nm-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .nm-tools button{border:1px solid #e5e9f2;border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer}
+  .nm-editor{flex:1;border:1px solid #e5e9f2;border-radius:12px;padding:12px 14px;font-size:15.5px;line-height:1.9;overflow:auto;outline:none;background:#fff}
+  .nm-editor:focus{border-color:#818cf8;box-shadow:0 0 0 3px #e0e7ff}
+  .nm-quote{background:#f1f5f9;border-left:3px solid #818cf8;padding:8px 10px;border-radius:6px;margin:8px 0;color:#475569;font-size:14px}
+  .nm-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+  .nm-save{background:#4f46e5;color:#fff;border:0;border-radius:9px;padding:8px 18px;font-weight:700;cursor:pointer}
+  .nm-del{background:#fff;color:#b91c1c;border:1px solid #fecaca;border-radius:9px;padding:8px 14px;cursor:pointer}
+  .nm-foot button:not(.nm-save):not(.nm-del){background:#f1f5f9;border:0;border-radius:9px;padding:8px 14px;cursor:pointer}
+  @media(max-width:560px){.nm-box{width:100vw;height:100vh;border-radius:0}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">📐 计算机系统结构 · 第二章 <small>一对一学习器</small></div>
+  <div class="tabs">
+    <button data-tab="home" class="active">🏠 学习路径</button>
+    <button data-tab="lesson">📖 讲解</button>
+    <button data-tab="practice">🧮 练题</button>
+    <button data-tab="quiz">✅ 测验</button>
+    <button data-tab="cards">🃏 速记卡</button>
+  </div>
+  <button id="openKsBtn" class="topks">📚 知识补充</button>
+</header>
+<div id="progressbar"><i></i></div>
+<div class="wrap"><div id="app"></div></div>
+
+<script>
+"use strict";
+/* ============ 教学数据 ============ */
+const CURRICULUM = [{"id":"c2m1","icon":"📚","title":"指令系统概述","lessons":[{"title":"什么是指令系统","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：背出指令系统的定义，说清它为什么是“软硬件接口”，并记住设计它的四要素。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 定义（背这句）</div>\n        <p><b>指令系统</b>（又称<b>指令集</b>，instruction set）：是计算机体系结构设计的<b>核心</b>，是计算机的<b>软硬件接口</b>，是用<b>机器语言/汇编语言</b>写程序的用户所能看到的计算机<b>基本属性</b>。</p>\n        <p>设计指令系统，主要是确定四件事：<b>指令格式、数据类型、操作功能、操作数访问方式</b>。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🍽️ 打个比方</div><p>指令系统就像餐厅的<b>菜单</b>：菜单上有什么，你才能点什么；厨师也只按菜单做菜。软件按这套“命令”写程序，硬件按这套“命令”执行——两边都认它。</p></div>\n        <div class=\"card keybox\"><div class=\"lab\">⭐ 为什么叫“软硬件接口”</div>\n        <p>• <b>软件侧</b>：编译器、操作系统、应用程序，最终都要翻译成指令系统里的指令；软件不用知道硬件内部电路怎么搭。</p>\n        <p>• <b>硬件侧</b>：CPU 只要实现了指令系统规定的功能即可；硬件不用知道软件源码长什么样。</p>\n        <p>一句话：<b>指令系统是软件和硬件共同遵守的“合同/共同语言”。</b></p></div>"},{"t":"content","html":"<div class=\"card tipbox\"><div class=\"lab\">🎯 考点提示</div><p>常考：<b>指令系统 = 核心 + 软硬件接口 + 用户可见基本属性</b>；设计四要素=指令格式、数据类型、操作功能、操作数访问方式。名词解释把这三句写全。</p></div>"},{"t":"check","q":"指令系统被称为什么？","opts":["存储介质","软硬件接口","操作系统","编译程序"],"ans":1,"exp":"指令系统是计算机体系结构设计的核心，是计算机软硬件接口。"},{"t":"check","q":"设计指令系统主要确定的内容不包括？","opts":["指令格式","数据类型","操作功能","主频高低"],"ans":3,"exp":"四要素是指令格式、数据类型、操作功能、操作数访问方式；主频属于实现/性能范畴。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>指令系统 = 体系结构核心 + 软硬件接口 + 用户可见基本属性；设计四要素：指令格式、数据类型、操作功能、操作数访问方式。</p></div>"}]},{"title":"指令系统的设计要求","badge":"概念","stars":0,"steps":[{"t":"goal","html":"学完你能：说出设计指令系统要考虑哪些因素，以及兼容性、可扩性、指令码高密度性分别指什么。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 两条大方向</div>\n        <p>1. 要考虑：<b>计算机面向的应用领域、程序设计语言、编译程序、操作系统，直到硬件构成</b>等诸多因素。</p>\n        <p>2. 要<b>继承软件资产，保证软件向后兼容 / 向下兼容</b>。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 设计人员还要考虑的三点</div>\n        <p>• <b>兼容性</b>：指令系统设计要多次反复、简单周到，特别注意<b>系列机</b>中软件的兼容性。</p>\n        <p>• <b>可扩性</b>：<b>保留一定余量的操作码空间</b>，为以后扩展用，并适应工艺技术的新发展。</p>\n        <p>• <b>指令码高密度性</b>：对频度高的指令串可以优化、设计新指令代替，<b>提高指令码密度</b>，减少存储容量和访问存储器次数，提高效率。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🧩 打个比方</div><p><b>兼容性</b>=新菜单要保留老菜，老顾客还能点；<b>可扩性</b>=菜单后面留几页空白，以后加菜；<b>高密度</b>=把最常点的套餐直接写成一个编号，省事省时。</p></div>"},{"t":"check","q":"“保留一定余量的操作码空间”体现的是？","opts":["兼容性","可扩性","高密度性","可靠性"],"ans":1,"exp":"保留操作码空间是为以后扩展用，即可扩性。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>考虑应用/语言/编译/OS/硬件；继承软件资产、向后兼容；设计人员注意兼容性、可扩性、指令码高密度性。</p></div>"}]},{"title":"CISC 的由来与问题","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出 CISC 的定义、特点，以及它为什么会“越做越复杂、效率反而不高”。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 CISC（复杂指令集计算机）</div>\n        <p>特点：<b>指令的控制执行采用微程序控制技术</b>，有专用寄存器。</p>\n        <p>问题：控制器十分复杂、占用大量 CPU 芯片面积；<b>有些复杂指令用得很少</b>，难以用优化编译生成高效目标代码；处理器执行效率不高；指令系统与软件之间<b>语义差别越来越大</b>，软件设计任务繁重，整体设计不够经济有效。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🔪 打个比方</div><p>CISC 像一把<b>功能超多的瑞士军刀</b>：什么都有，但每样都不精，刀身又重又复杂。指令越多越复杂，硬件就越臃肿。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 为什么会“越做越复杂”</div>\n        <p>设计者不断把“常用操作”做成一条复杂指令，希望一条顶多条。但结果是：<b>指令种类爆炸、控制器复杂、很多复杂指令其实很少用</b>，反而拖慢整体、增大芯片面积。这正是后来 RISC 要解决的问题。</p></div>"},{"t":"check","q":"CISC 的控制方式主要是？","opts":["硬连线控制","微程序控制","流水线控制","中断控制"],"ans":1,"exp":"CISC 采用微程序控制，有专用寄存器。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>CISC：微程序控制、复杂、控制器占面积大、复杂指令少用难优化、效率不高、语义差距大。</p></div>"}]},{"title":"RISC 与 Pentium 的“二者结合”","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出 RISC 的基本思想，并用它解释 Pentium 为什么是 CISC 与 RISC 的结合。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 RISC（精简指令集计算机）</div>\n        <p>基本思想：<b>通过减少指令总数、简化指令的功能，来降低硬件设计的复杂程度、提高指令执行速度</b>，使指令简单、有效可行。</p></div>\n        <div class=\"card keybox\"><div class=\"lab\">⭐ 一句话对比</div>\n        <p><b>CISC</b>：指令多而复杂，一条顶多条，靠“复杂”换“少”。<br><b>RISC</b>：指令少而简单，一条就干一件事，靠“简单”换“快”。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ Pentium：两者结合</div>\n        <p><b>RISC 特征</b>：某些指令以<b>硬连线</b>实现，并能在一个时钟周期执行完。</p>\n        <p><b>CISC 特征</b>：用<b>微代码</b>实现，需要 <b>2~3 个时钟周期</b>；有多种寻址方式、多种指令长度、为数不多的通用寄存器。</p></div>"},{"t":"content","html":"<div class=\"card mistake\"><div class=\"lab\">❌ 易错</div><p>“RISC 指令少就一定快”<b>不对</b>。快不快要看 <b>Tcpu = IN × CPI × Tc</b> 三个参数：RISC 靠<b>降低 CPI</b>，CISC 靠<b>减少 IN</b>（后面第 4 模块会算）。</p></div>"},{"t":"check","q":"Pentium 的“两者结合”指的是？","opts":["只用微程序","部分指令硬连线 + 部分用微代码","只支持 RISC","取消通用寄存器"],"ans":1,"exp":"RISC 特征：部分指令硬连线、一周期完成；CISC 特征：用微代码、2~3 周期、多寻址多长度。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>RISC 基本思想：减少指令总数、简化功能、降复杂度、提速度；Pentium 二者结合（硬连线 + 微代码）。</p></div>"}]}]},{"id":"c2m2","icon":"🔢","title":"数据类型与数据表示","lessons":[{"title":"数据类型与分类","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出数据类型的定义、计算机中常用的三类数据，以及基本/结构/抽象/访问指针四类。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 数据类型的定义</div>\n        <p><b>数据类型</b>：指一组<b>数据值的集合</b>，还定义了可作用于这个集合上的<b>操作集</b>。</p>\n        <p>计算机中常用数据有三类：<b>用户定义的数据、系统数据、指令数据</b>。</p>\n        <p>分类：<b>基本数据类型、结构数据类型、抽象数据类型、访问指针</b>。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 基本数据类型</div>\n        <p>包括：<b>二进制位及位串、整数及自然数、实数（浮点数）、逻辑数、十进制数、字符</b>等。</p>\n        <p>二进制位是信息存储的<b>最基本单位</b>（0 和 1），<b>长度为 8 时构成字节</b>。</p></div>\n        <div class=\"card concept\"><div class=\"lab\">📘 结构化数据类型</div>\n        <p>由相互有关的数据元素复合而成，元素可以是基本类型，也可以是结构化类型本身，如<b>向量、数组、字符串、堆栈、队列</b>等。</p>\n        <p>除用户定义外，还有<b>系统数据类型</b>，通常在操作系统中使用（如堆栈、队列）。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🍎 打个比方</div><p>数据类型像“食材分类”：<b>基本类型</b>=米、油、盐（最基础）；<b>结构化类型</b>=一份套餐（由多种食材组合）；<b>抽象类型</b>=一套菜谱规则（定义“怎么用”）。</p></div>"},{"t":"check","q":"一个字节由多少位二进制组成？","opts":["4 位","8 位","16 位","32 位"],"ans":1,"exp":"二进制位长度 8 时构成字节（8 位 = 1 字节）。"},{"t":"check","q":"下列哪个属于结构化数据类型？","opts":["整数","字符","数组","逻辑数"],"ans":2,"exp":"向量、数组、字符串、堆栈、队列等属于结构化数据类型。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>数据类型=值集合+操作集；三类数据（用户/系统/指令）；四类分类（基本/结构/抽象/访问指针）；8 位=1 字节。</p></div>"}]},{"title":"数据表示 vs 数据结构（核心辨析）","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：准确区分“数据表示”和“数据结构”，并说出“数据表示实质上是软硬件取舍”。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 两个定义</div>\n        <p><b>数据表示</b>：指在计算机中<b>能由硬件直接辨认、指令系统可以直接调用</b>的数据类型。</p>\n        <p><b>数据结构</b>：指<b>结构化数据的组织方式</b>，它反映了应用中各种数据元或信息元间的结构关系；它必须通过<b>软件映象</b>，变换成机器中所具有的（存储于一维存储器内的）各种数据表示来实现。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 一句话区分</div>\n        <p><b>数据表示</b>是“机器天生会认的”（硬件直接支持）；<b>数据结构</b>是“你搭出来、要靠软件拆成机器会认的”。</p>\n        <p><b>数据表示实质上是一个软、硬件取舍的问题</b>：哪些类型让硬件直接认，哪些交给软件去拼。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">📦 打个比方</div><p>数据表示=机器天生会认的<b>积木</b>（整数、浮点）；数据结构=你搭的<b>书架/队列</b>，机器不会直接认，得靠软件把它拆成一块块积木放进去。</p></div>"},{"t":"content","html":"<div class=\"card mistake\"><div class=\"lab\">❌ 易错</div><p>别把两者说反：<b>数据表示是硬件的事，数据结构是软件映象的事</b>。考试问“区别”，一定要写出“硬件直接辨认 vs 软件映象变换”。</p></div>"},{"t":"check","q":"“数据表示”指的是？","opts":["结构化数据的组织方式","能由硬件直接辨认、指令直接调用的类型","软件映象","数组和队列"],"ans":1,"exp":"数据表示 = 硬件直接辨认、指令系统可直接调用的数据类型；数据结构才靠软件映象。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>数据表示=硬件直接认；数据结构=组织方式、靠软件映象；数据表示是软硬件取舍。</p></div>"}]},{"title":"自定义数据表示：带标志符 vs 数据描述符","badge":"重点","stars":2,"steps":[{"t":"goal","html":"学完你能：说出自定义数据表示的目的、两类，并准确区分带标志符与数据描述符（3 点）。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 目的与分类</div>\n        <p><b>目的</b>：为了缩短<b>机器语言同高级语言对数据属性的说明之间的语义差距</b>。</p>\n        <p><b>定义</b>：由<b>数据本身来表明数据类型</b>，使计算机内的数据具有自定义能力。</p>\n        <p><b>分类</b>：<b>带标志符的数据表示</b>、<b>数据描述符</b>。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 带标志符的数据表示</div>\n        <p>描述<b>简单数据</b>：标志符和每个数据值<b>相连</b>，存在<b>同一存储单元</b>内（数据标志位 + 数据值）。</p>\n        <p><b>优点</b>：简化指令系统；容易检出程序编制中的错误；简化编译程序；支持数据库系统；简化程序设计；便于软件测试、支持应用软件开发。</p>\n        <p><b>缺点</b>：数据字长增加；降低指令的微观执行速度；与其他计算机的兼容性差、硬件复杂。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 数据描述符</div>\n        <p>用来描述<b>复杂和多维数据</b>（向量、数组、记录等）。描述符专门描述要访问数据的特性，<b>和数据字分开存储</b>；机器经描述符形成访问每个元素的地址及其他信息，<b>增加一级以上寻址</b>；而数据字本身又是带标志符数据表示。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 两者区别（3 点）</div>\n        <p>1. <b>标志符</b>要与每个数据相连，两者<b>合存在一个存储单元</b>中；<b>描述符</b>和数据<b>分开放</b>。</p>\n        <p>2. 访问数据集中的元素时，必须<b>先访问描述符</b>，这就<b>至少增加一级寻址</b>。</p>\n        <p>3. 描述符可看成是<b>程序的一部分</b>，而不是数据的一部分，因为它是专门来描述要访问的数据特性的。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 数据描述符里有什么（PPT 第 13 页）</div>\n    <p>一个数据描述符通常包含：<b>类型标志</b>（如 000 表示数值、101 表示描述符）、<b>长度</b>、<b>地址</b>，以及若干<b>属性位</b>：</p>\n    <p>• 单精度 / 双精度；<br>• 连续数据 / 不连续数据；<br>• 数据集中的一个 / 数据集的全体；<br>• 在主存中 / 不在主存中；<br>• 只准读出的数据；<br>• 字符数据。</p>\n    <p class=\"sub\">具体每一位多宽以你们教材/PPT 为准；考试常考“描述符描述什么、和带标志符有什么不同”。</p></div>"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 描述符怎么取操作数（PPT 第 15 页）</div>\n    <p>① 指令里给出的是<b>描述符的地址</b>；② 先按这个地址把<b>描述符</b>取到<b>描述符寄存器</b>；③ 由<b>地址形成逻辑</b>根据描述符里的“长度、地址、维度”等信息，算出要访问元素的<b>实际地址</b>；④ 再按这个地址去主存取<b>数据字</b>。</p>\n    <p>所以：<b>先取描述符、再取数据字</b>，至少多一级寻址。</p></div>"},{"t":"example","title":"例题：描述符怎么描述一个 3×4 二维阵列（PPT 第 14 页）","problem":"用数据描述符描述一个 3×4 二维阵列。请说明描述符里要存哪些信息、为什么访问元素会“多一级寻址”。","steps":[{"q":"描述符存什么","a":"描述符里存：<b>数据长度、地址</b>，以及“<b>三元素向量 × 四元素向量</b>”的维度信息（块内元素个数等），还有单/双精度、连续/不连续等标志。"},{"q":"怎么取元素","a":"先按描述符算出要访问元素的地址（第一级寻址）；再按这个地址去取数据字（第二级寻址）。所以比直接取数<b>至少多一级寻址</b>。"},{"q":"为什么数据字还要带标志符","a":"描述符描述的是“整块数据”的结构；块里的每个数据字本身仍带标志符，表明它自己的类型。"}]},{"t":"check","q":"数据描述符与带标志符数据表示的关键不同是？","opts":["描述符和数据合存","描述符与数据分开存储、增加一级寻址","描述符只能描述整数","描述符不是数据表示"],"ans":1,"exp":"描述符与数据分开存储，访问元素须先访问描述符，至少增加一级寻址。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>目的缩短语义差距；两类=带标志符（简单、合存）/ 数据描述符（复杂多维、分开存、多级寻址、像程序一部分）。</p></div>"}]}]},{"id":"c2m3","icon":"⚙️","title":"指令系统设计原理","lessons":[{"title":"指令编码方法：正交 / 整体 / 混合","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出三种编码方法的做法与优缺点，并记住“正交法适合流水机”。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 正交法</div>\n        <p>指令中每个分段（操作码、操作数地址等）<b>相互独立</b>，操作数地址的编码同操作码无关，反之亦然。</p>\n        <p><b>优点</b>：对<b>流水机特别适用</b>，微程序控制的数量减少。</p></div>\n        <div class=\"card concept\"><div class=\"lab\">📘 整体法</div>\n        <p>指令中各个分段在译码时<b>相互有关</b>，操作码同操作数地址的<b>分界线并不清楚</b>。</p>\n        <p><b>优点</b>：可把使用频度高的操作码同操作数地址码<b>组合起来缩短优化</b>，低频的可以较长，从而<b>节省存储容量</b>。</p>\n        <p><b>缺点</b>：用微程序控制时<b>微程序数量较多</b>，需要较大的微程序存储器。</p></div>\n        <div class=\"card concept\"><div class=\"lab\">📘 混合法</div><p>把上两种方法的<b>优点结合</b>起来。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🧩 打个比方</div><p><b>正交法</b>=乐高标准块，任意拼、通用；<b>整体法</b>=压缩饼干，按常见组合压紧，省地方但拆不开；<b>混合法</b>=两者兼顾。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 对比记忆</div>\n        <p>正交：<b>独立</b> → 流水友好、微程序少。<br>整体：<b>相关</b> → 省存储、微程序多。<br>混合：<b>取长补短</b>。</p></div>"},{"t":"check","q":"哪种指令编码方法对流水机特别适用？","opts":["整体法","正交法","混合法","隐含法"],"ans":1,"exp":"正交法各分段独立，适合流水机，微程序控制数量减少。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>正交（独立、适流水、微程序少）/ 整体（相关、省存储、微程序多）/ 混合（取长补短）。</p></div>"}]},{"title":"指令系统结构分类","badge":"概念","stars":0,"steps":[{"t":"goal","html":"学完你能：说出分类的 4 条准则、基本思想，以及堆栈型/累加器型/通用寄存器型（R-R/R-M/M-M）。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 分类准则与基本思想</div>\n        <p>指令格式可按 4 条准则分类：①每条指令中<b>显式指明的操作数个数</b>；②操作数的类型及长度的确定；③数据类型和数据表示；④操作数的位置——<b>堆栈、寄存器、存储器</b>。</p>\n        <p><b>基本思想</b>：计算机系统中的一些基本操作（包括操作系统和高级语言的操作）应由<b>硬件</b>实现还是由<b>软件</b>实现；某些复杂操作是由<b>一条指令</b>实现还是由<b>一串指令</b>实现。</p>\n        <p><b>主要依据</b>：在 CPU 中以何种存储方式来存放操作数。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 三类结构</div>\n        <p>• <b>堆栈型</b>：操作数放在堆栈里（后进先出）。<br>• <b>累加器型</b>：以累加器为中心。<br>• <b>通用寄存器型</b>：操作数在通用寄存器/存储器，又分 <b>R-R</b>（寄存器-寄存器）、<b>R-M</b>（寄存器-存储器）、<b>M-M</b>（存储器-存储器）。</p></div>\n        <div class=\"card analogy\"><div class=\"lab\">🍽️ 打个比方</div><p>堆栈=叠盘子（后放先取）；累加器=只有一个固定“算盘”；通用寄存器=一排抽屉，拿放方便。</p></div>"},{"t":"check","q":"通用寄存器型指令系统按操作数位置又可分为？","opts":["R-R、R-M、M-M","SISD、SIMD","CISC、RISC","堆栈、队列"],"ans":0,"exp":"通用寄存器型分 R-R、R-M、M-M 三种。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>按操作数存放：堆栈型、累加器型、通用寄存器型（R-R/R-M/M-M）；主要依据是 CPU 中用何种存储方式放操作数。</p></div>"}]},{"title":"寻址技术：访问方式与编址方式","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出按地址/按内容访问的区别，以及统一、局部、隐含三种编址方式的优缺点。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 访问方式</div>\n        <p>• <b>按地址访问</b>：工作方式是<b>串行顺序</b>的，所给定的地址要事先加以计算。</p>\n        <p>• <b>按内容访问</b>：<b>并行</b>工作，所给定的访问内容将与存储单元中的内容并行比较；相应的存储器称为<b>联想存储器</b>，价格昂贵、容量不可能太大。</p>\n        <p><b>寻址技术</b>：指指令按什么方式寻找（或访问）到所需的操作数或信息；它影响主存规模、速度及存取方式；<b>寻址方式对应用程序员是透明的</b>。</p></div>"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 先分清地址</div>\n        <p><b>逻辑地址</b>：程序员在编制程序时所使用的地址；<b>物理地址</b>：程序在主存内的实际物理地址。虚地址要转变成实地址；一般讨论的寻址方式，指<b>逻辑地址</b>的寻址方式。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 三种编址方式</div>\n        <p>• <b>统一编址</b>：把各种部件统一编成一个从“0”开始的<b>一维线性地址空间</b>。<b>优点</b>：有利于简化指令系统（如 VAX-11 中 I/O 设备与主存统一编址，可免去单独设置 I/O 指令）；<b>缺点</b>：会使地址形成复杂化。</p>\n        <p>• <b>局部编址</b>：把部件适当分类，<b>各自从“0”开始单独编址</b>，构成多个一维线性地址空间。<b>优点</b>：可使指令字长较短、地址形成简单、主存编址范围较大；<b>缺点</b>：指令中应有区分的标志或使用约定。</p>\n        <p>• <b>隐含编址</b>：不必进行地址计算，<b>地址隐含在操作码中</b>（堆栈、累加器 A 等常用），加快访问；<b>缺点</b>：可能导致指令系统设计缺乏规范。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🏠 打个比方</div><p><b>统一编址</b>=全楼一个总门牌（好找但门牌号长）；<b>局部编址</b>=每栋楼各自从 1 号编（门牌短、但要说清哪栋）；<b>隐含编址</b>=“老地方”（约定俗成，快但容易乱）。</p></div>"},{"t":"check","q":"统一编址的主要优点是？","opts":["地址形成复杂","简化指令系统","占用空间大","不支持 I/O"],"ans":1,"exp":"统一编址把部件编成一个一维空间，简化指令系统（如 VAX-11 可免设 I/O 指令）。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>访问：按地址（串行）/按内容（并行、联想存储器）；编址：统一（简化指令、地址复杂）/局部（字短、范围大）/隐含（隐含在操作码）。</p></div>"}]},{"title":"程序定位方式","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出直接/静态/动态三种定位方式及动态定位为什么最优。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 什么是程序定位</div>\n        <p><b>程序定位</b>：指令和数据中的<b>逻辑地址（相对地址）转变成主存物理地址（绝对地址）</b>的过程——涉及时间和方式。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 三种定位方式</div>\n        <p>• <b>直接定位</b>：直接使用实际主存物理地址来编写或编译程序，目前大多不用。</p>\n        <p>• <b>静态定位</b>：专门用<b>装入程序</b>（操作系统提供）完成，一旦装入主存就<b>不能再变动</b>；实现简单、不需增加硬件，但<b>不够灵活、主存利用率不高、多个用户不能共享主存</b>。</p>\n        <p>• <b>动态定位</b>：利用类似<b>变址寻址</b>方法，由<b>硬件支持</b>完成；只把主存的起始地址装入该程序对应的<b>基址寄存器</b>中，指令地址不需全部修改。<b>优点</b>：执行时由硬件形成物理地址、主存利用率高、多个用户可共享同一程序段、<b>支持虚拟存储器</b>；<b>缺点</b>：需要硬件支持、算法比较复杂。</p></div>"},{"t":"example","title":"例题：静态 vs 动态，为什么动态能“共享”？","problem":"两个用户都要运行同一个程序，分别用静态定位和动态定位，会有什么不同？","steps":[{"q":"静态定位","a":"程序装入后地址固定，两个用户各自占一块主存，<b>不能共享</b>同一份程序，主存利用率低。"},{"q":"动态定位","a":"只把各自基址装入基址寄存器，运行时由硬件“基址 + 逻辑地址”形成物理地址，<b>同一份程序段可被多个用户共享</b>，还能配合虚拟存储。"},{"q":"结论","a":"动态定位灵活、利用率高、可共享、支持虚拟存储，因此更优；代价是需要硬件、算法复杂。"}]},{"t":"check","q":"支持虚拟存储器、主存利用率高的程序定位方式是？","opts":["直接定位","静态定位","动态定位","隐含定位"],"ans":2,"exp":"动态定位由硬件支持，执行时形成物理地址，利用率高、可共享、支持虚拟存储。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>定位=逻辑地址→物理地址；直接（少用）/静态（装入后不变、不灵活）/动态（基址寄存器、利用率高、可共享、支持虚拟存储）。</p></div>"}]},{"title":"前提：指令字、操作码与定长/变长编码","badge":"概念","stars":0,"steps":[{"t":"goal","html":"学完你能：说清指令字由什么组成、操作码的作用，以及定长编码和变长编码各自的优缺点，理解为什么要研究“平均长度”。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 指令字 = 操作码 + 地址码</div>\n      <p>一条指令（指令字）通常由两部分组成：<b>操作码（OP）</b> + <b>地址码</b>。</p>\n      <p>• <b>操作码</b>：告诉机器“<b>做什么</b>”（加、减、传送、转移……）。<br>• <b>地址码</b>：告诉机器“<b>对谁做</b>”（操作数在哪个寄存器/存储单元）。</p>\n      <p>操作码的位数，决定了这台机器最多能有多少种指令：<b>n 位操作码最多表示 2ⁿ 种操作</b>。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 定长编码 vs 变长编码</div>\n      <p>• <b>定长编码</b>：所有指令的操作码位数相同（如都用 3 位）。<b>优点</b>：译码简单、速度快；<b>缺点</b>：不管指令常不常用，都占同样多位数，<b>空间浪费</b>。</p>\n      <p>• <b>变长编码</b>：不同指令用不同位数（常用的短、不常用的长）。<b>优点</b>：节省存储空间；<b>缺点</b>：译码复杂、速度稍慢。</p>\n      <p>衡量好坏用<b>平均长度</b>：<b>L = Σ Pi × li</b>（Pi 是第 i 条指令的使用频率，li 是它的操作码位数）。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 两个理论工具（先记公式）</div>\n      <p><b>信息源熵 H</b>：在所有前缀编码中，<b>平均长度能达到的理论下限</b>。公式：<b>H = −Σ Pi × log2 Pi</b>。</p>\n      <p>注意：log2(Pi) 对 Pi&lt;1 是<b>负数</b>，前面再加负号，所以 H 是正数。</p>\n      <p><b>信息冗余量</b>：实际编码比理论下限多浪费的比例，<b>= 1 − H / 实际平均长度</b>。冗余越小，编码越“紧凑”。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">📡 打个比方</div><p>给不同频率的词分配长短代号：最常用的词用最短代号（如 1 位），生僻词用长代号（如 5 位）。这样“平均每个词几位”就变小了——这就是变长编码和哈夫曼要干的事。</p></div>"},{"t":"check","q":"一条指令通常由哪两部分组成？","opts":["操作码 + 地址码","数据 + 地址","控制码 + 数据","时钟 + 指令"],"ans":0,"exp":"指令字 = 操作码（做什么）+ 地址码（对谁做）。"},{"t":"check","q":"平均长度的公式是？","opts":["L = ΣPi·li","L = Σli/ Pi","L = H + ΣPi","L = 1 − H"],"ans":0,"exp":"平均长度 L = ΣPi·li，Pi 为频率、li 为码长。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>指令字=操作码+地址码；n 位操作码最多 2ⁿ 种；定长简单但浪费，变长省空间但译码复杂；L=ΣPi·li；H=−ΣPi·log2Pi；冗余=1−H/L。</p></div>"}]},{"title":"码长是什么：深度 = 码长","badge":"重点","stars":2,"steps":[{"t":"goal","html":"学完你能：说清“码长 = 树里的深度”，并解释为什么频率高的指令必须用短码。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 先记住一个公式</div>\n    <p><b>平均长度 L = Σ Pi × li</b>（Pi=第 i 条指令的频率，li=它的码长）。</p>\n    <p>意思是：每条指令的码长，都要乘上它的出现频率再加起来。</p>\n    <p>所以：<b>I1 的码长每多 1 位，平均就多 0.40；I6 的码长每多 1 位，平均只多 0.03</b>。</p>\n    <p>结论：<b>贵的（高频）必须用短码，便宜的（低频）才配长码</b>——这就是“变长编码”的出发点。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 码长 = 深度</div>\n    <p>把每条指令挂在<b>树的叶子</b>上。从<b>根</b>出发往下走：<b>左拐记 0，右拐记 1</b>，走到某片叶子，路上记下的 0/1 串就是它的码。</p>\n    <p><b>走了几步，码就有几位。</b>深度 1 → 1 位；深度 3 → 3 位；深度 5 → 5 位。</p>\n    <p>所以“求码长” = “数从根到这片叶子有几条边”。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">📡 打个比方</div><p>像摩尔斯电码：英语里最常用的字母 E 只用一个“·”，生僻字母用好几个点划。哈夫曼就是“按使用频率分配码长”的系统化做法。</p></div>"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 哈夫曼怎么保证“常用短、罕见长”</div>\n    <p>规则：<b>每次把“当前频率最小的两个”合并成一个新节点（频率相加）</b>，直到只剩一个根。</p>\n    <p>后果：<b>频率小的先被合并 → 被合并的次数多 → 沉到树底 → 码长；频率大的最后才合并 → 靠近树根 → 码短。</b></p></div>"},{"t":"check","q":"哈夫曼树里，“码长”等于什么？","opts":["叶子上的数字","从根走到该叶子经过的边数（深度）","频率的大小","指令的个数"],"ans":1,"exp":"码长 = 深度 = 从根走到叶子经过的边数。"},{"t":"check","q":"为什么频率高的指令必须用短码？","opts":["因为好看","因为平均长度是加权平均，高频的码长贡献大","因为树放不下","因为译码更快"],"ans":1,"exp":"L=ΣPi×li，Pi 大的项，li 每加 1 位对平均的影响就大，所以要短。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>码长=深度；L=ΣPi·li（加权平均）；哈夫曼每次合并最小两个 → 低频沉底、高频近根。</p></div>"}]},{"title":"例题：六步合并、树与码长表","badge":"计算","stars":2,"steps":[{"t":"goal","html":"学完你能：独立完成 7 条指令的哈夫曼合并，画出树，数出每条码长并算出平均长度 2.20。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 题目</div><p>某模型机 7 种指令：I1=0.40、I2=0.30、I3=0.15、I4=0.05、I5=0.04、I6=0.03、I7=0.03。定长要 3 位。用哈夫曼编码，求各指令码长与平均长度。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 第一步：六次合并（必须每次取最小两个）</div>\n    <table class=\"tt\"><tr><th>步</th><th>合并</th><th>得到</th></tr>\n    <tr><td>①</td><td>0.03(I6) + 0.03(I7)</td><td><b>0.06</b></td></tr>\n    <tr><td>②</td><td>0.04(I5) + 0.05(I4)</td><td><b>0.09</b></td></tr>\n    <tr><td>③</td><td>0.06 + 0.09</td><td><b>0.15</b></td></tr>\n    <tr><td>④</td><td>0.15(I3) + 0.15</td><td><b>0.30</b></td></tr>\n    <tr><td>⑤</td><td>0.30(I2) + 0.30</td><td><b>0.60</b></td></tr>\n    <tr><td>⑥</td><td>0.40(I1) + 0.60</td><td><b>1.00（根）</b></td></tr></table></div>"},{"t":"demo","kind":"huffman","title":"动画：六次合并长成树（可暂停/单步/调速）","freqs":[{"label":"I1","p":0.4},{"label":"I2","p":0.3},{"label":"I3","p":0.15},{"label":"I4","p":0.05},{"label":"I5","p":0.04},{"label":"I6","p":0.03},{"label":"I7","p":0.03}]},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">🌳 把合并倒过来看，就是这棵树（左 0 右 1）</div>\n    <pre style=\"font-family:Consolas,monospace;line-height:1.35;background:#f8fafc;border:1px solid var(--line);padding:12px;border-radius:10px;overflow-x:auto;font-size:12.5px\">                        1.00 (根)\n                    /              \\\n                I1 0.40           0.60\n                               /       \\\n                            0.30       I2 0.30\n                          /      \\\n                      0.15        I3 0.15\n                     /    \\\n                  0.06     0.09\n                 /    \\   /    \\\n                I6    I7  I5    I4\n               .03   .03 .04   .05</pre></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 第二步：数深度 = 码长</div>\n    <table class=\"tt\"><tr><th>指令</th><th>走几步（码长）</th><th>为什么</th></tr>\n    <tr><td>I1</td><td><b>1</b></td><td>根的直接孩子</td></tr>\n    <tr><td>I2</td><td><b>2</b></td><td>根→0.60→I2</td></tr>\n    <tr><td>I3</td><td><b>3</b></td><td>根→0.60→0.30→I3</td></tr>\n    <tr><td>I4</td><td><b>5</b></td><td>一路沉到最底</td></tr>\n    <tr><td>I5</td><td><b>5</b></td><td>同上</td></tr>\n    <tr><td>I6</td><td><b>5</b></td><td>同上</td></tr>\n    <tr><td>I7</td><td><b>5</b></td><td>同上</td></tr></table>\n    <p>规律：<b>频率越小的越早被合并，被合并的次数越多 → 沉得越深 → 码越长。</b>I1 频率最大，最后一次才合并，所以只走 1 步。</p></div>"},{"t":"example","title":"第三步：算平均长度","problem":"平均长度 L = Σ Pi × li。把每条指令的“频率 × 码长”逐项加起来。","steps":[{"q":"逐项相乘","a":"L = 0.40×1 + 0.30×2 + 0.15×3 + 0.05×5 + 0.04×5 + 0.03×5 + 0.03×5"},{"q":"分别算","a":"= 0.40 + 0.60 + 0.45 + 0.25 + 0.20 + 0.15 + 0.15"},{"q":"求和","a":"= <b>2.20 位</b>（比定长的 3 位平均省 0.8 位）"}]},{"t":"check","q":"I3 的码长是几位？","opts":["1 位","2 位","3 位","5 位"],"ans":2,"exp":"I3 在深度 3（根→0.60→0.30→I3），码长 3。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>六次合并 → 倒画成树 → 数深度得码长（I1=1、I2=2、I3=3、I4~I7=5）→ L=ΣPi·li=2.20。</p></div>"}]},{"title":"做题五步法、防坑与三种编码对比","badge":"计算","stars":2,"steps":[{"t":"goal","html":"学完你能：按五步法独立解题，避开三个坑，并比较定长/哈夫曼/扩展操作码的冗余量。"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 做题五步法（考试就按这个走）</div>\n    <p>1. <b>列频率</b>，从小到大排一行。</p>\n    <p>2. <b>每次取最小两个合并</b>，把合并过程一行一行写下来（有步骤分）。</p>\n    <p>3. <b>倒着画树</b>，左 0 右 1。</p>\n    <p>4. <b>数深度 = 码长</b>（或数“这个叶子被合并了几次”）。</p>\n    <p>5. <b>L = ΣPi×li</b>；要问冗余：H = −ΣPi·log2Pi，冗余 = 1 − H/L。</p></div>"},{"t":"content","html":"<div class=\"card mistake\"><div class=\"lab\">❌ 三个必踩的坑</div>\n    <p>• 必须每次取“<b>当前最小的两个</b>”。第②步写成 0.06+0.04 就错了（0.04、0.05 更小），会得到 I4=4、I5=5、I6=I7=6，平均 <b>2.21</b>，不是最优。</p>\n    <p>• 码长不是看频率“拍脑袋”分，是要<b>从合并树里数深度</b>。</p>\n    <p>• 平均长度是<b>加权</b>平均（乘频率），不是 7 个码长相加除以 7。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 三种编码对比（PPT 第 28 页码表）</div>\n    <table class=\"tt\"><tr><th>指令</th><th>频率</th><th>哈夫曼码</th><th>码长</th><th>扩展操作码</th><th>码长</th></tr>\n    <tr><td>I1</td><td>0.40</td><td>0</td><td>1</td><td>00</td><td>2</td></tr>\n    <tr><td>I2</td><td>0.30</td><td>10</td><td>2</td><td>01</td><td>2</td></tr>\n    <tr><td>I3</td><td>0.15</td><td>110</td><td>3</td><td>10</td><td>2</td></tr>\n    <tr><td>I4</td><td>0.05</td><td>11100</td><td>5</td><td>1100</td><td>4</td></tr>\n    <tr><td>I5</td><td>0.04</td><td>11101</td><td>5</td><td>1101</td><td>4</td></tr>\n    <tr><td>I6</td><td>0.03</td><td>11110</td><td>5</td><td>1110</td><td>4</td></tr>\n    <tr><td>I7</td><td>0.03</td><td>11111</td><td>5</td><td>1111</td><td>4</td></tr></table><p class=\"sub\">注：具体 0/1 随合并顺序可左右互换，<b>码长不变</b>；PPT 表是其中一种分配。</p></div>"},{"t":"example","title":"三种编码的平均长度与冗余量","problem":"分别求：①定长编码 ②哈夫曼编码 ③扩展操作码 的平均长度与信息冗余量。已知 H = 2.17。","steps":[{"q":"①定长","a":"L=3；冗余 = 1 − 2.17/3 = <b>28%</b>"},{"q":"②哈夫曼","a":"L=2.20；冗余 = 1 − 2.17/2.20 ≈ <b>1.36%</b>"},{"q":"③扩展操作码","a":"L = 0.40×2+0.30×2+0.15×2+0.05×4+0.04×4+0.03×4+0.03×4 = 2.30；冗余 = 1 − 2.17/2.30 ≈ <b>5.65%</b>"},{"q":"结论","a":"冗余：定长 <b>28%</b> ＞ 扩展 <b>5.65%</b> ＞ 哈夫曼 <b>1.36%</b>。哈夫曼最省，但码长不等、译码复杂；扩展操作码是折中。"}]},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 地址码优化的 4 个注意点</div>\n    <p>①地址码长度可在很宽范围变化，恰当安排可与变长操作码合成定长指令；②改变地址数和地址码长度，使单/双/三地址都能用；③操作数在寄存器/经寄存器间接寻址时，地址码宽度指明寄存器号即可；④利用空白处放立即操作数或常数。</p></div>"},{"t":"check","q":"三种编码的冗余量从大到小是？","opts":["哈夫曼 > 扩展 > 定长","定长 > 扩展 > 哈夫曼","扩展 > 定长 > 哈夫曼","三者一样"],"ans":1,"exp":"定长 28% ＞ 扩展约 5.65% ＞ 哈夫曼约 1.36%。"},{"t":"check","q":"第②步合并写成 0.06+0.04，为什么错？","opts":["0.04、0.05 才是当前最小两个","0.06 不存在","哈夫曼不能用小数","没写 0/1"],"ans":0,"exp":"每次必须合并当前最小两个；0.04、0.05 比 0.06 小。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>五步法：列频率→合并最小两个→画树标 0/1→数深度→加权平均；防坑：不跳着合、码长数深度、平均要加权。</p></div>"}]},{"title":"作业 P59 2-5 精讲（含动画）","badge":"计算","stars":2,"steps":[{"t":"goal","html":"学完你能：独立完成作业 2-5：8 条指令的霍夫曼编码、扩展编码（限两种长度），并算出各自比定长减少多少。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 题目（教材 P59 2-5）</div>\n    <p>某模型机有 8 条指令，使用频率分别为：<b>0.30、0.30、0.20、0.10、0.05、0.02、0.02、0.01</b>。试分别用<b>霍夫曼编码</b>和<b>扩展编码</b>（限定只能有两种长度）对其操作码进行编码。它们的平均编码长度<b>各比定长操作码的平均编码长度减少多少</b>？</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 第 0 步：定长要几位？（先定基准）</div>\n    <p>8 条指令，<b>n 位操作码最多表示 2ⁿ 种</b>。2³ = 8 ≥ 8，所以定长操作码取 <b>3 位</b>，平均长度 L定 = <b>3.0</b>。</p>\n    <p>口诀：<b>指令数 N → 定长位数 = ⌈log2 N⌉</b>（向上取整）。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 第 1 步：霍夫曼——七次合并（每次取最小两个）</div>\n    <table class=\"tt\"><tr><th>步</th><th>合并</th><th>得到</th></tr>\n    <tr><td>①</td><td>0.01(I8) + 0.02(I6)</td><td><b>0.03</b></td></tr>\n    <tr><td>②</td><td>0.03 + 0.02(I7)</td><td><b>0.05</b></td></tr>\n    <tr><td>③</td><td>0.05(I5) + 0.05</td><td><b>0.10</b></td></tr>\n    <tr><td>④</td><td>0.10(I4) + 0.10</td><td><b>0.20</b></td></tr>\n    <tr><td>⑤</td><td>0.20(I3) + 0.20</td><td><b>0.40</b></td></tr>\n    <tr><td>⑥</td><td>0.30(I1) + 0.30(I2)</td><td><b>0.60</b></td></tr>\n    <tr><td>⑦</td><td>0.60 + 0.40</td><td><b>1.00（根）</b></td></tr></table>\n    <p>⚠️ 等频率怎么办：两个 0.30、两个 0.02 谁先合并都行——<b>哈夫曼树可以不唯一，但平均长度 2.38 是最优的、不变</b>。</p></div>"},{"t":"demo","kind":"huffman","title":"动画：七次合并长成树（8 条指令）","freqs":[{"label":"I1","p":0.3},{"label":"I2","p":0.3},{"label":"I3","p":0.2},{"label":"I4","p":0.1},{"label":"I5","p":0.05},{"label":"I6","p":0.02},{"label":"I7","p":0.02},{"label":"I8","p":0.01}]},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">🌳 霍夫曼树（左 0 右 1）</div>\n    <pre style=\"font-family:Consolas,monospace;line-height:1.35;background:#f8fafc;border:1px solid var(--line);padding:12px;border-radius:10px;overflow-x:auto;font-size:12.5px\">                           1.00 (根)\n                       /              \\\n                    0.40              0.60\n                  /      \\           /    \\\n               0.20      I3 .20    I1 .30  I2 .30\n             /      \\\n          0.10      I4 .10\n        /      \\\n     0.05      I5 .05\n   /      \\\n 0.03      I7 .02\n/    \\\nI8    I6\n.01   .02</pre></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 霍夫曼码表与码长（数深度）</div>\n    <table class=\"tt\"><tr><th>指令</th><th>频率</th><th>码</th><th>码长</th></tr>\n    <tr><td>I1</td><td>0.30</td><td>10</td><td>2</td></tr>\n    <tr><td>I2</td><td>0.30</td><td>11</td><td>2</td></tr>\n    <tr><td>I3</td><td>0.20</td><td>00</td><td>2</td></tr>\n    <tr><td>I4</td><td>0.10</td><td>010</td><td>3</td></tr>\n    <tr><td>I5</td><td>0.05</td><td>0110</td><td>4</td></tr>\n    <tr><td>I7</td><td>0.02</td><td>01110</td><td>5</td></tr>\n    <tr><td>I8</td><td>0.01</td><td>011110</td><td>6</td></tr>\n    <tr><td>I6</td><td>0.02</td><td>011111</td><td>6</td></tr></table><p class=\"sub\">注：0/1 左右可互换、码长不变；此表按动画的合并树标 0/1（根左=0.40）。</p></div>"},{"t":"example","title":"算霍夫曼平均长度与减少量","problem":"L霍 = Σ Pi × li；减少量 = 定长 − 霍夫曼。","steps":[{"q":"逐项相乘","a":"L = 0.30×2 + 0.30×2 + 0.20×2 + 0.10×3 + 0.05×4 + 0.02×5 + 0.02×6 + 0.01×6"},{"q":"求和","a":"= 0.60 + 0.60 + 0.40 + 0.30 + 0.20 + 0.10 + 0.12 + 0.06 = <b>2.38</b>"},{"q":"减少多少","a":"3.0 − 2.38 = <b>0.62 位</b>（约 20.7%）"}]},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 第 2 步：扩展编码（只能有两种长度）</div>\n    <p><b>怎么设计？</b>短码给高频、长码给低频；短码必须是长码的前缀（前缀约束）。</p>\n    <p><b>选长度</b>：短码取 2 位。但 2 位的码总共只有 00、01、10、11 四个——<b>要留 1 个做长码的“前缀”，所以短码最多 3 条</b>。</p>\n    <p>于是：前 3 条高频（0.30、0.30、0.20）用 2 位码 <b>00、01、10</b>；其余 5 条用“11 开头”的 5 位码 <b>11000 ~ 11111</b>。</p>\n    <table class=\"tt\"><tr><th>指令</th><th>频率</th><th>扩展码</th><th>码长</th></tr>\n    <tr><td>I1</td><td>0.30</td><td>10</td><td>2</td></tr>\n    <tr><td>I2</td><td>0.30</td><td>11</td><td>2</td></tr>\n    <tr><td>I3</td><td>0.20</td><td>00</td><td>2</td></tr>\n    <tr><td>I4</td><td>0.10</td><td>11000</td><td>5</td></tr>\n    <tr><td>I5</td><td>0.05</td><td>11001</td><td>5</td></tr>\n    <tr><td>I6</td><td>0.02</td><td>11010</td><td>5</td></tr>\n    <tr><td>I7</td><td>0.02</td><td>11011</td><td>5</td></tr>\n    <tr><td>I8</td><td>0.01</td><td>11100</td><td>5</td></tr></table></div>"},{"t":"example","title":"算扩展编码平均长度与减少量","problem":"L扩 = 0.80×2 + 0.20×5；减少量 = 定长 − 扩展。","steps":[{"q":"逐项","a":"L = (0.30+0.30+0.20)×2 + (0.10+0.05+0.02+0.02+0.01)×5"},{"q":"求和","a":"= 0.80×2 + 0.20×5 = 1.60 + 1.00 = <b>2.60</b>"},{"q":"减少多少","a":"3.0 − 2.60 = <b>0.40 位</b>（约 13.3%）"}]},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 最终答案</div>\n    <p>• 定长：3 位，L = <b>3.0</b>。</p>\n    <p>• 霍夫曼：L = <b>2.38</b>，比定长<b>减少 0.62 位</b>。</p>\n    <p>• 扩展编码：L = <b>2.60</b>，比定长<b>减少 0.40 位</b>。</p>\n    <p>结论：霍夫曼最省，但码长种类多（6 种）；扩展编码只两种长度、译码简单，是折中。</p></div>"},{"t":"content","html":"<div class=\"card mistake\"><div class=\"lab\">❌ 本题挖的坑（之前没讲的知识点，务必补上）</div>\n    <p>• <b>定长位数</b>：N 条指令 → ⌈log2 N⌉ 位（8 条 → 3 位）。</p>\n    <p>• <b>两种长度的限制</b>：短码要留一个当长码前缀，所以 2 位短码最多 3 条，不是想给几条就给几条。</p>\n    <p>• <b>“减少多少”</b> = 定长 − 变长，是<b>绝对差值</b>；要百分比再除以定长。</p>\n    <p>• <b>等频率</b>：哈夫曼合并顺序可换（树不唯一），但<b>最优平均长度不变</b>。</p></div>"},{"t":"check","q":"8 条指令，定长操作码要几位？","opts":["2 位","3 位","4 位","8 位"],"ans":1,"exp":"⌈log2 8⌉ = 3 位。"},{"t":"check","q":"扩展编码限两种长度时，2 位短码最多能分配几条？","opts":["1 条","2 条","3 条","4 条"],"ans":2,"exp":"2 位码共 4 个，必须留 1 个（如 11）做长码前缀，所以短码最多 3 条。"},{"t":"check","q":"本题霍夫曼平均长度比定长减少多少？","opts":["0.40 位","0.62 位","1.00 位","2.38 位"],"ans":1,"exp":"3.0 − 2.38 = 0.62 位。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>定长 3.0；霍夫曼 2.38（减 0.62）；扩展 2.60（减 0.40）。考点：⌈log2 N⌉ 定长、前缀约束、差值计算、等频合并。</p></div>"}]}]},{"id":"c2m4","icon":"🚀","title":"RISC 计算机","lessons":[{"title":"RISC 的起源与设计原则","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出 RISC 设计思想的三个起源，并背出 RISC 结构设计的 3 条原则。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 设计思想的三个起源</div>\n        <p>①<b>20%–80% 定律</b>：程序执行中，20% 的指令占了 80% 的执行次数；②系统设计中<b>硬件和软件之间的折衷</b>；③<b>VLSI 工艺技术</b>的发展。</p>\n        <p>推论：与其把大量“很少用的复杂指令”做进硬件，不如把<b>最常用的简单指令</b>做得又快又好。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ RISC 结构设计原则（3 条）</div>\n        <p>1. 选择<b>使用频度高</b>的指令，增加少量支持操作系统和高级语言实现及其他功能的有用指令；寻址方式只取最基本的<b>一、两种</b>，使<b>指令条数少、格式简单、并具有相同长度</b>。</p>\n        <p>2. 提高处理速度：采用<b>流水技术</b>使每一条指令都在<b>一个机器周期</b>内完成；大部分指令操作在<b>寄存器之间</b>进行；采用<b>硬件逻辑控制</b>实现操作，只有少量使用微程序实现。</p>\n        <p>3. 简化编译工作：一个周期完成一条指令操作，编译器易于调整指令流。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🏭 打个比方</div><p>RISC 像一条<b>高度标准化的流水线</b>：每道工序只做一小步、节拍统一，所以快；CISC 像“全能车间”，什么活都能接，但换工序慢、管理复杂。</p></div>"},{"t":"check","q":"“20%–80% 定律”是 RISC 的什么依据？","opts":["存储器容量依据","设计思想起源之一","网络协议","编译优化算法"],"ans":1,"exp":"20% 的指令占 80% 的执行，是 RISC 设计思想起源之一。"},{"t":"check","q":"RISC 设计原则中，寻址方式通常取？","opts":["尽可能多","最基本的一两种","全部用堆栈","不支持寻址"],"ans":1,"exp":"RISC 寻址方式只取最基本的一两种，使指令简单。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>起源：20%–80% 定律、软硬件折衷、VLSI；原则：高频少指令/等长格式/寻址一两种；流水一周期、寄存器间操作、硬件逻辑；简化编译。</p></div>"}]},{"title":"RISC 与 CISC 的 Tcpu 比较（计算）","badge":"计算","stars":2,"steps":[{"t":"goal","html":"学完你能：用 Tcpu=IN×CPI×Tc 比较 CISC 与 RISC，说清 RISC 靠降 CPI、CISC 靠降 IN。"},{"t":"content","html":"<div class=\"card formula\">Tcpu = IN × CPI × Tc<br>IN：指令总数；CPI：每条指令平均时钟周期数；Tc：时钟周期（ns）</div>\n        <div class=\"card keybox\"><div class=\"lab\">⭐ PPT 上的比较表（PPT 第 33 页）</div>\n        <p><b>CISC</b>：IN = 1，CPI = 2~15，Tc = 33~5 ns。<br><b>RISC</b>：IN = 1.3~1.4，CPI = 1.1~1.4，Tc = 10~2 ns。</p></div>"},{"t":"example","title":"例题：代入具体数值算一算","problem":"设程序有 100 万条“概念上的指令”（IN 基准=1）。<br>CISC：IN=1×10⁶，CPI 取 5，Tc=20ns；<br>RISC：IN=1.4×10⁶，CPI 取 1.2，Tc=5ns。<br>分别求 Tcpu，并说明谁快、为什么。","steps":[{"q":"CISC 的 Tcpu","a":"Tcpu = 1×10⁶ × 5 × 20×10⁻⁹ = <b>0.1 s</b>"},{"q":"RISC 的 Tcpu","a":"Tcpu = 1.4×10⁶ × 1.2 × 5×10⁻⁹ = <b>0.0084 s</b>"},{"q":"比较","a":"0.1 / 0.0084 ≈ <b>11.9 倍</b>，RISC 快得多。"},{"q":"为什么 RISC 更快","a":"RISC 的 IN 只大 40%，但 <b>CPI 从 5 降到 1.2</b>、<b>Tc 从 20ns 降到 5ns</b>，两者叠加把 Tcpu 大幅拉低。即 <b>RISC 靠降 CPI（+缩短 Tc）</b>，CISC 靠 <b>降 IN</b>。"}]},{"t":"check","q":"RISC 主要通过什么来减少 Tcpu？","opts":["减少 IN","降低 CPI、简化结构","增大 Tc","增加寻址方式"],"ans":1,"exp":"RISC 靠降低 CPI、简化结构来减少 Tcpu；CISC 靠减少 IN。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>Tcpu=IN×CPI×Tc；CISC 降 IN，RISC 降 CPI（并缩短 Tc）；算例中 RISC 约快 11.9 倍。</p></div>"}]},{"title":"RISC 技术①：流水线结构与相关性","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出流水线为什么能提高效率，以及两种相关性。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 流水线思想</div>\n        <p>把一条指令的执行分成若干阶段（取指、译码、执行、访存、写回），让<b>不同指令的不同阶段重叠进行</b>。RISC 的主要特点之一就是<b>充分提高流水线效率</b>。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🍜 打个比方</div><p>流水线像<b>工厂装配线</b>：一个人只做一道工序，产品一件接一件往下流，不用等一件全做完再做下一件，所以单位时间产出更高。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 两种相关性（流水线的“绊脚石”）</div>\n        <p>• <b>数据相关</b>：后一条指令要用前一条指令还没算完的结果，只能等。</p>\n        <p>• <b>转移相关</b>：碰到转移/分支指令，不知道下一条该取哪，流水线可能“断流”。</p>\n        <p>RISC 通过指令调度、延迟槽、编译优化等手段减少这两种相关带来的停顿。</p></div>"},{"t":"check","q":"流水线中“后一条指令要用前一条还没算完的结果”属于？","opts":["转移相关","数据相关","结构相关","控制相关"],"ans":1,"exp":"这是数据相关；转移（分支）造成的是转移相关。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>流水线=分阶段重叠执行；要处理数据相关与转移相关；RISC 靠流水线提高效率。</p></div>"}]},{"title":"RISC 技术②：寄存器窗口重叠","badge":"重点","stars":2,"steps":[{"t":"goal","html":"学完你能：说清寄存器窗口是什么、为什么能减少过程调用开销，以及 8 窗口环形结构。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 寄存器窗口</div>\n        <p>RISC 芯片上有<b>大量通用寄存器</b>；把整个寄存器组分成很多<b>小组</b>，每个过程分配一个小组。过程调用时，<b>自动切换</b>到不同小组使用，<b>不再需要保存和恢复</b>，这个小组就叫<b>寄存器窗口</b>；相邻窗口间<b>有部分重叠</b>，便于调用参数传送。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 8 窗口与环形缓冲</div>\n        <p>RISC 有 <b>8 个寄存器窗口</b>，代表 8 个过程；重叠窗口之间构成类似<b>环形缓冲器</b>，窗口之间转换时通过<b>改变硬件指针</b>实现；当超过 8 个过程调用时，把一个窗口内容<b>传送到内存</b>腾出窗口，返回时再一个个返回。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🍜 打个比方</div><p>寄存器窗口=食堂打饭的“窗口”：每个师傅一个窗口，换师傅不用收拾整张桌子；相邻窗口共用一部分台面，递菜（传参）特别方便。</p></div>"},{"t":"example","title":"例题：A 调 B、B 调 C 时窗口怎么用（PPT 第 36~37 页）","problem":"A、B、C 三个过程，A 调用 B，B 调用 C。说明寄存器窗口如何组织、参数怎么传、返回时怎么处理。","steps":[{"q":"窗口分配","a":"A、B、C 各分配一个寄存器窗口；窗口按<b>堆栈方式</b>组织。"},{"q":"参数怎么传","a":"相邻过程的<b>低区和高区共用一组物理寄存器</b>（重叠技术），A 把参数放在高区，B 从低区直接读到，<b>不需要任何附加操作</b>即可完成参数传递。"},{"q":"返回","a":"返回时按相反顺序<b>一个个返回</b>；若超过 8 个过程，把窗口内容送到内存腾出，返回时再恢复。"},{"q":"好处","a":"<b>显著减少过程调用和返回的执行时间、执行的指令条数和访问存储器的次数</b>。"}]},{"t":"check","q":"寄存器窗口重叠的主要作用是？","opts":["增加存储器容量","减少过程调用和返回的执行时间与访存次数","提高主频","增加指令条数"],"ans":1,"exp":"寄存器窗口重叠：过程调用/返回时自动切换窗口，减少保存恢复、减少指令与访存次数。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>寄存器窗口：分组、每过程一个、调用自动切换、相邻重叠传参、8 窗口环形；优点=减少调用/返回时间、指令数、访存次数。</p></div>"}]},{"title":"RISC 技术③：优化编译技术","badge":"概念","stars":1,"steps":[{"t":"goal","html":"学完你能：说出 RISC 优化编译的两个重点和三大优点。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 两个重点</div>\n        <p>RISC 机所采用的编译技术突出了两点：</p>\n        <p>①如何<b>最佳分配寄存器堆中的寄存器</b>，使数据有效地减少对存储器的访问；</p>\n        <p>②设法对程序中的指令序列，在保持原来语义基础上进行<b>重新排序和调度</b>，进行并行性的开发。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 三大优点</div>\n        <p>• RISC 指令系统条数少、简单对称，<b>减轻了编译程序的负担</b>；</p>\n        <p>• RISC 寻址方式简单，<b>只有 LOAD 和 STORE 指令访问存储器</b>，其它操作均在通用寄存器中进行，简化了寻址方式和访存操作；</p>\n        <p>• <b>大多数指令在一个周期内完成</b>，为优化编译器调整指令流序列、减少相关、提高并行度带来方便。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🎬 打个比方</div><p>优化编译像<b>排班</b>：把常用的人（寄存器）安排在最顺手的位置，把工序（指令）重新排一排，让前后工序不打架（减少相关），整体就更顺。</p></div>"},{"t":"check","q":"RISC 中只有哪类指令能访问存储器？","opts":["所有指令","LOAD 和 STORE","转移指令","算术指令"],"ans":1,"exp":"RISC 只有 LOAD/STORE 访存，其它操作都在通用寄存器之间进行。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>优化编译：最佳分配寄存器 + 重排调度；优点：指令少对称、只有 LOAD/STORE 访存、多数一周期完成，便于优化。</p></div>"}]},{"title":"本章要点与作业","badge":"概念","stars":0,"steps":[{"t":"goal","html":"用一节课把第二章要点串起来，并记住作业。"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 本章要点（PPT 第 39 页）</div>\n    <p>1. <b>数据类型和数据表示</b>（数据表示 vs 数据结构、基本/结构/抽象/指针）。</p>\n    <p>2. <b>自定义数据表示</b>：定义、分类（带标志符/描述符）及优点。</p>\n    <p>3. <b>哈夫曼概念</b>及在计算机中的应用、<b>操作码编码法</b>。</p>\n    <p>4. <b>RISC 的主要技术</b>（流水线、寄存器窗口、优化编译）。</p></div>"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 三条主线回忆</div>\n    <p>• <b>是什么</b>：指令系统是软硬件接口；CISC 复杂、RISC 精简。<br>• <b>怎么设计</b>：数据类型/数据表示 → 编码方法 → 结构分类 → 寻址/定位 → 指令格式优化（哈夫曼）。<br>• <b>RISC 怎么快</b>：流水线、寄存器窗口、优化编译；Tcpu=IN×CPI×Tc，RISC 降 CPI。</p></div>"},{"t":"content","html":"<div class=\"card tipbox\"><div class=\"lab\">🎯 作业</div><p>教材 <b>P59 第 2-5 题</b>。建议先自己做，卡住就点右下角「问 AI」。</p></div>"},{"t":"check","q":"本章要点不包括下面哪项？","opts":["数据类型和数据表示","自定义数据表示","哈夫曼与操作码编码","磁盘调度算法"],"ans":3,"exp":"本章要点：数据类型与数据表示、自定义数据表示、哈夫曼/操作码编码、RISC 主要技术。磁盘调度是后面章节。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本章小结</div><p>要点：数据表示、自定义数据表示、哈夫曼与操作码编码、RISC 技术；作业 P59 2-5。</p></div>"}]}]}];
+
+/* ============ 测验题库 ============ */
+const QUIZ = [{"q":"指令系统被称为什么？","o":["存储介质","软硬件接口","操作系统","编译程序"],"a":1,"e":"指令系统是计算机体系结构设计的核心，是软硬件接口。"},{"q":"指令系统设计要确定的内容不包括？","o":["指令格式","数据类型","操作功能","主频高低"],"a":3,"e":"四要素：指令格式、数据类型、操作功能、操作数访问方式。"},{"q":"CISC 的控制方式主要是？","o":["硬连线控制","微程序控制","流水线控制","中断控制"],"a":1,"e":"CISC 采用微程序控制，有专用寄存器。"},{"q":"RISC 的基本思想是？","o":["增加指令数量","减少指令总数、简化功能、提高速度","全部用微程序","取消寄存器"],"a":1,"e":"RISC 减少指令总数、简化功能、降低硬件复杂度、提高速度。"},{"q":"Pentium 的“两者结合”指的是？","o":["只用微程序","部分指令硬连线 + 部分用微代码","只支持 RISC","取消通用寄存器"],"a":1,"e":"RISC 特征：部分指令硬连线、一周期完成；CISC 特征：用微代码、2~3 周期。"},{"q":"一个字节由多少位二进制组成？","o":["4 位","8 位","16 位","32 位"],"a":1,"e":"二进制位长度 8 时构成字节。"},{"q":"“数据表示”是指？","o":["结构化数据的组织方式","硬件直接辨认、指令直接调用的类型","软件映象","数组和队列"],"a":1,"e":"数据表示 = 硬件直接辨认、指令可直接调用的数据类型。"},{"q":"数据表示与数据结构的关系，正确的是？","o":["两者相同","数据表示是硬件直接认，数据结构靠软件映象","数据结构是硬件直接认","都只由软件实现"],"a":1,"e":"数据表示=硬件直接；数据结构=组织方式，靠软件映象变换成数据表示。"},{"q":"带标志符数据表示与数据描述符的关键区别是？","o":["标志符与数据合存，描述符与数据分开存储","两者完全一样","描述符只能描述整数","标志符不需要存储"],"a":0,"e":"标志符与每个数据相连合存；描述符与数据分开存储，访问时至少多一级寻址。"},{"q":"哪种指令编码方法对流水机特别适用？","o":["整体法","正交法","混合法","隐含法"],"a":1,"e":"正交法各分段独立，适合流水机，微程序控制数量减少。"},{"q":"整体法的主要优点是？","o":["微程序数量少","节省存储容量","地址形成简单","适合流水线"],"a":1,"e":"整体法把高频操作码和地址码组合缩短，节省存储容量；但微程序数量多。"},{"q":"指令系统按操作数存放方式分类，不包括？","o":["堆栈型","累加器型","通用寄存器型","流水线型"],"a":3,"e":"三类：堆栈型、累加器型、通用寄存器型（R-R/R-M/M-M）。"},{"q":"统一编址的主要优点是？","o":["地址形成复杂","简化指令系统","占用空间大","不支持 I/O"],"a":1,"e":"统一编址把部件编成一个一维空间，简化指令系统（如 VAX-11 可免设 I/O 指令）。"},{"q":"支持虚拟存储器、主存利用率高的程序定位方式是？","o":["直接定位","静态定位","动态定位","隐含定位"],"a":2,"e":"动态定位由硬件支持，执行时形成物理地址，利用率高、可共享、支持虚拟存储。"},{"q":"哈夫曼压缩的核心思想是？","o":["所有符号等长","高频用短码、低频用长码","只压缩数字","把所有码变长"],"a":1,"e":"概率高的用最短位数，概率低的用较长位数，使平均位数缩短。"},{"q":"信息冗余量的计算公式是？","o":["1 − H/实际平均长度","1 + H/实际平均长度","H − 平均长度","平均长度 − H"],"a":0,"e":"冗余量 = 1 − H/实际平均长度。"},{"q":"本例中三种编码的冗余量从大到小是？","o":["哈夫曼 > 扩展 > 定长","定长 > 扩展 > 哈夫曼","扩展 > 定长 > 哈夫曼","三者一样"],"a":1,"e":"定长 28% ＞ 扩展约 5.65% ＞ 哈夫曼约 1.36%。"},{"q":"RISC 主要通过什么降低 Tcpu？","o":["减少 IN","降低 CPI、简化结构","增大 Tc","增加寻址方式"],"a":1,"e":"RISC 靠降低 CPI、简化结构；CISC 靠减少 IN。"},{"q":"RISC 的寄存器窗口技术主要用来？","o":["增加存储容量","减少过程调用/返回的开销","提高主频","增加指令条数"],"a":1,"e":"寄存器窗口重叠显著减少调用/返回时间、指令条数和访存次数。"},{"q":"“20%–80% 定律”是 RISC 的什么依据？","o":["存储器容量依据","设计思想起源之一","网络协议","编译优化算法"],"a":1,"e":"20% 的指令占 80% 的执行，是 RISC 设计思想起源之一。"},{"q":"流水线中“后一条指令要用前一条还没算完的结果”属于？","o":["转移相关","数据相关","结构相关","控制相关"],"a":1,"e":"这是数据相关；转移（分支）造成的是转移相关。"},{"q":"RISC 中只有哪类指令能访问存储器？","o":["所有指令","LOAD 和 STORE","转移指令","算术指令"],"a":1,"e":"RISC 只有 LOAD/STORE 访存，其它操作都在通用寄存器之间进行。"},{"q":"8 条指令，定长操作码需几位？","o":["2 位","3 位","4 位","8 位"],"a":1,"e":"⌈log2 8⌉ = 3 位。"},{"q":"扩展编码只能有两种长度时，2 位短码最多分配几条？","o":["1 条","2 条","3 条","4 条"],"a":2,"e":"要留 1 个 2 位码做长码前缀，所以短码最多 3 条。"}];
+
+/* ============ 速记卡 ============ */
+const CARDS = [{"q":"指令系统定义","a":"体系结构核心、软硬件接口、用户可见基本属性；设计四要素：指令格式/数据类型/操作功能/操作数访问方式"},{"q":"CISC 特点","a":"微程序控制、专用寄存器、控制器复杂、复杂指令少用难优化、效率不高"},{"q":"RISC 基本思想","a":"减少指令总数、简化功能、降低硬件复杂度、提高速度"},{"q":"Pentium 为何是二者结合","a":"RISC：部分指令硬连线、一周期完成；CISC：微代码、2~3 周期、多寻址多长度"},{"q":"数据表示 vs 数据结构","a":"数据表示=硬件直接辨认、指令直接调用；数据结构=组织方式，需软件映象"},{"q":"自定义数据表示两类","a":"带标志符（简单数据，合存）/ 数据描述符（复杂多维，分开存，增一级寻址）"},{"q":"指令编码三法","a":"正交（独立、适流水）/ 整体（相关、省存储、微程序多）/ 混合"},{"q":"指令系统结构分类","a":"堆栈型 / 累加器型 / 通用寄存器型（R-R、R-M、M-M）"},{"q":"编址方式三种","a":"统一编址（简化指令、地址形成复杂）/ 局部编址（字短、范围大）/ 隐含编址"},{"q":"程序定位三种","a":"直接 / 静态（装入后不变）/ 动态（基址寄存器、支持虚拟存储）"},{"q":"哈夫曼思想","a":"高频用短码、低频用长码，平均长度缩短"},{"q":"信息冗余量","a":"1 − H/实际平均长度；H = −ΣPi·log2Pi"},{"q":"操作码优化例题结论","a":"定长 3 位、28%；哈夫曼 2.20 位、1.36%；扩展操作码 2.30 位、5.65%"},{"q":"RISC 设计原则","a":"高频少指令、寻址一两种；流水一周期、寄存器间操作、硬件逻辑；简化编译"},{"q":"Tcpu 三参数比较","a":"RISC 降 CPI 降 Tcpu；CISC 降 IN 降 Tcpu"},{"q":"RISC 三大技术","a":"流水线（数据/转移相关）/ 寄存器窗口重叠（8 窗口）/ 优化编译"},{"q":"寄存器窗口","a":"分组、每过程一个、调用自动切换、相邻重叠传参、8 窗口环形；减少调用/返回开销"},{"q":"优化编译两点","a":"最佳分配寄存器减少访存；重排调度开发并行性"},{"q":"地址码优化 4 点","a":"地址码长度可变、单/双/三地址可选、寄存器号够用即可、空白放立即数"},{"q":"20%–80% 定律","a":"20% 的指令占 80% 的执行，是 RISC 起源之一"},{"q":"定长操作码位数","a":"N 条指令 → ⌈log2 N⌉ 位（8 条 → 3 位）"},{"q":"扩展编码两种长度怎么分","a":"短码留 1 个前缀给长码；2 位短码最多 3 条，其余用 11xxx"}];
+
+/* ============ 工具与状态 ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function rnd(a,b){ return Math.random()*(b-a)+a; }
+
+const SAVE_KEY = "dsh_ch2_learner_v2";
+const CHAPTER_ID = "ch2";
+let state = loadState();
+function loadState(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { done:[], tab:"home", mi:0, li:0, step:0, quizBest:null, flash:0 };
+}
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
+
+/* ============ 进度 ============ */
+function totalLessons(){ return CURRICULUM.reduce((s,m)=>s+m.lessons.length,0); }
+function lessonId(mi,li){ return mi+"-"+li; }
+function markDone(){ const id=lessonId(state.mi,state.li); if(!state.done.includes(id)){ state.done.push(id); save(); } }
+function updateProgress(){
+  const pct = totalLessons()? Math.round(state.done.length/totalLessons()*100):0;
+  $("#progressbar > i").style.width = pct+"%";
+}
+function lessonFlat(){
+  const arr=[]; CURRICULUM.forEach((m,mi)=>m.lessons.forEach((l,li)=>arr.push({mi,li,m,l}))); return arr;
+}
+function nextFlat(mi,li){
+  const flat=lessonFlat(); const idx=flat.findIndex(x=>x.mi===mi&&x.li===li);
+  return idx>=0 && idx<flat.length-1 ? flat[idx+1] : null;
+}
+
+/* ============ 渲染：标签切换 ============ */
+function switchTab(tab){
+  state.tab=tab; save();
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  render();
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+
+function render(){
+  if(!["home","lesson","practice","quiz","cards"].includes(state.tab)) state.tab="home";
+  updateProgress();
+  if(state.tab==="home") return renderHome();
+  if(state.tab==="lesson") return renderLesson();
+  if(state.tab==="practice") return renderPractice();
+  if(state.tab==="quiz") return renderQuiz();
+  if(state.tab==="cards") return renderCards();
+}
+
+/* ============ 首页 ============ */
+function renderHome(){
+  const pct = totalLessons()? Math.round(state.done.length/totalLessons()*100):0;
+  const examHtml = `
+  <div class="examhint">
+    <div class="lab" style="font-weight:700;margin-bottom:6px">🎯 考试地图 · 先看这个</div>
+    <p>本学习器覆盖<b>第二章</b>（指令系统）。本课总成绩 = <b>期末 80% + 平时 20%</b>（整门课比例，不是本章占比）：</p>
+    <p>• <b>概念题</b>：指令系统定义、CISC/RISC、数据表示 vs 数据结构、自定义数据表示、指令编码、编址/定位</p>
+    <p>• <b>计算题</b>：哈夫曼操作码优化（平均长度/熵/冗余量）、RISC 的 Tcpu 比较</p>
+    <p class="sub" style="margin-top:6px">本章要点：数据表示 · 哈夫曼 · RISC；作业 P59 2-5。</p>
+  </div>`;
+  const mods = CURRICULUM.map((m,mi)=>{
+    const done = m.lessons.filter((_,li)=>state.done.includes(mi+"-"+li)).length;
+    return `<div class="modcard" data-go="mod" data-mi="${mi}">
+      <div class="ic">${m.icon}</div>
+      <h4>${esc(m.title)}</h4>
+      <div class="cnt">${done}/${m.lessons.length} 节已完成</div>
+    </div>`;
+  }).join("");
+  $("#app").innerHTML = `<div class="hero">
+    <h1>📐 计算机系统结构 · 第二章 <span style="font-size:16px;color:var(--brand)">一对一学习器</span></h1>
+    <p>零基础也没关系——每节拆成小卡片，<b>点“下一步”</b>才往下走，我一步一步陪你学。</p>
+    <p style="margin-top:8px;font-size:14px;color:var(--muted)">总进度：<b style="color:var(--brand)">${pct}%</b>（${state.done.length}/${totalLessons()} 节）</p>
+    <div class="row">
+      <button class="btn primary" data-go="resume">▶ 继续上次学习</button>
+      <button class="btn ghost" data-go="first">从第一节开始</button>
+    </div>
+  </div>
+  ${examHtml}
+  <h3 class="stitle">🗂️ 本章 4 个模块</h3>
+  <div class="grid">${mods}</div>`;
+  bindGo();
+}
+
+/* ============ 课程讲解 ============ */
+function renderLesson(){
+  const m = CURRICULUM[state.mi]; if(!m) return;
+  const l = m.lessons[state.li]; if(!l) return;
+  if(state.step>=l.steps.length) state.step = l.steps.length-1;
+  const step = l.steps[state.step];
+  const badges = [l.badge ? `<span class="badge ${l.badge==='计算'?'calc':l.badge==='重点'?'key':'star'}">${l.badge}</span>`:""].join("");
+
+  // 侧栏
+  const side = CURRICULUM.map((mm,mi)=>`
+    <div class="mod"><div class="mtitle">${mm.icon} ${esc(mm.title)}</div>
+    ${mm.lessons.map((ll,li)=>`<div class="lesson ${mi===state.mi&&li===state.li?'active':''} ${state.done.includes(mi+'-'+li)?'done':''}" data-lesson="${mi}-${li}"><span class="dot"></span>${esc(ll.title)}</div>`).join("")}
+    </div>`).join("");
+
+  // 内容
+  let body = "";
+  const t = step.t;
+  if(t==="goal") body = `<div class="card goal"><div class="lab">🎯 本节目标</div><p>${step.html}</p></div>`;
+  else if(t==="content") body = step.html;
+  else if(t==="check") body = renderCheck(step);
+  else if(t==="summary") body = step.html;
+  else if(t==="example"){
+    const steps = step.steps.map((s,i)=>`<p><span class="stepnum">${i+1}</span>${s.q}</p><p style="padding-left:30px;color:var(--muted)">${s.a}</p>`).join("");
+    body = `<div class="card concept" style="background:#fff;border:1px solid var(--line)"><div class="lab">📝 ${esc(step.title)}</div>
+      <p style="font-size:15px;margin:8px 0;line-height:1.9">${step.problem}</p>
+      <details class="example"><summary>💡 先自己算，再点开看老师怎么解</summary><div class="body">${steps}</div></details></div>`;
+  }
+  else if(t==="demo") body = renderDemo(step);
+
+  $("#app").innerHTML = `<div class="layout">
+    <aside class="sidebar">${side}</aside>
+    <section>
+      <div class="stage">
+        <div class="stage-head">
+          <div><div class="crumb">${m.icon} ${esc(m.title)}</div><h2 class="ltitle">${esc(l.title)}</h2></div>
+          <div style="margin-left:auto;display:flex;gap:6px">${badges}</div>
+        </div>
+        <div class="stepbox">${body}</div>
+        <div class="navrow">
+          <button class="btn ghost" data-lesson-nav="prev" ${state.step===0&&state.mi===0&&state.li===0?'disabled':''}>← 上一步</button>
+          <div class="dots">${l.steps.map((_,i)=>`<i class="${i===state.step?'on':''}"></i>`).join("")}</div>
+          <button class="btn primary" data-lesson-nav="next">${state.step===l.steps.length-1?'完成本节 →':'下一步 →'}</button>
+        </div>
+      </div>
+    </section>
+  </div>`;
+  bindLesson();
+  initDemos();
+}
+
+/* 自测题渲染 */
+function renderCheck(step){
+  return `<div class="check" data-ans="${step.ans}">
+    <div class="q">🧠 小检测：${esc(step.q)}</div>
+    ${step.opts.map((o,i)=>`<div class="opt" data-i="${i}">${String.fromCharCode(65+i)}. ${esc(o)}</div>`).join("")}
+    <div class="explain">💡 ${step.exp}</div>
+  </div>`;
+}
+
+function bindLesson(){
+  document.querySelectorAll(".sidebar .lesson").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const [mi,li]=el.dataset.lesson.split("-").map(Number);
+      state.mi=mi; state.li=li; state.step=0; save(); renderLesson(); scrollTop();
+    });
+  });
+  document.querySelectorAll("[data-lesson-nav]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const m=CURRICULUM[state.mi], l=m.lessons[state.li];
+      if(btn.dataset.lessonNav==="prev"){
+        if(state.step>0) state.step--;
+        else {
+          const flat=lessonFlat(); const idx=flat.findIndex(x=>x.mi===state.mi&&x.li===state.li);
+          if(idx>0){ const p=flat[idx-1]; state.mi=p.mi; state.li=p.li; state.step=p.l.steps.length-1; }
+        }
+      } else {
+        if(state.step<l.steps.length-1) state.step++;
+        else {
+          markDone();
+          const nx=nextFlat(state.mi,state.li);
+          if(nx){ state.mi=nx.mi; state.li=nx.li; state.step=0; }
+          else { state.tab="home"; }
+        }
+      }
+      save(); render(); scrollTop();
+    });
+  });
+  document.querySelectorAll(".check .opt").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const box = el.closest(".check"); if(box.classList.contains("answered")) return;
+      const ans = Number(box.dataset.ans); const i=Number(el.dataset.i);
+      box.classList.add("answered");
+      box.querySelectorAll(".opt").forEach((o,j)=>{
+        if(j===ans) o.classList.add("correct");
+        else if(j===i) o.classList.add("wrong");
+      });
+      save();
+    });
+  });
+}
+
+/* ============ 练题（随机生成 + 判分） ============ */
+let practiceMode = "amdahl";
+function renderPractice(){
+  $("#app").innerHTML = `<div class="center">
+    <div class="row" style="margin-bottom:16px">
+      <button class="btn ${practiceMode==='amdahl'?'primary':'ghost'}" data-practice-tab="amdahl">🧮 Amdahl 加速比</button>
+      <button class="btn ${practiceMode==='cpu'?'primary':'ghost'}" data-practice-tab="cpu">⏱️ CPU 时间 / CPI</button>
+    </div>
+    <div id="practiceBody"></div>
+  </div>`;
+  document.querySelectorAll("[data-practice-tab]").forEach(b=>b.addEventListener("click",()=>{ practiceMode=b.dataset.practiceTab; renderPractice(); }));
+  if(practiceMode==="amdahl") genAmdahl(); else genCPU();
+}
+
+function genAmdahl(){
+  const fePct = rand([10,20,25,30,40,50,60,75]);
+  const re = rand([2,3,4,5,10]);
+  const fe = fePct/100;
+  const sp = 1/((1-fe)+fe/re);
+  $("#practiceBody").innerHTML = `<div class="pcard">
+    <h3>🧮 Amdahl 加速比练习</h3>
+    <div class="prob">某系统中，可改进部分占原执行时间的 <b>${fePct}%</b>，该部分速度提高为原来的 <b>${re} 倍</b>。<br>
+    求：系统的整体加速比 <b>Sp</b>（保留 2 位小数）。</div>
+    <div class="row">
+      <input type="number" step="0.01" id="answ" placeholder="输入 Sp">
+      <button class="btn primary" id="chk">提交答案</button>
+    </div>
+    <div class="result" id="res"></div>
+    <div class="steps" id="stp"></div>
+  </div>`;
+  $("#chk").addEventListener("click",()=>{
+    const v=parseFloat($("#answ").value);
+    const ok = Math.abs(v-sp)<=0.03;
+    const res=$("#res"), stp=$("#stp");
+    res.className="result "+(ok?"ok":"no");
+    res.innerHTML = ok?`✅ 正确！Sp ≈ ${sp.toFixed(2)}`:`❌ 再想想。正确答案 Sp ≈ ${sp.toFixed(2)}`;
+    stp.style.display="block";
+    stp.innerHTML = `公式：Sp = 1 / [(1 − fe) + fe / re]<br>
+      fe = ${fePct}% = ${fe}，re = ${re}<br>
+      Sp = 1 / [(1 − ${fe}) + ${fe} / ${re}]<br>
+      = 1 / [${(1-fe).toFixed(2)} + ${(fe/re).toFixed(4)}]<br>
+      = 1 / ${((1-fe)+fe/re).toFixed(4)} ≈ <code>${sp.toFixed(3)}</code>`;
+  });
+}
+
+function genCPU(){
+  const type = rand(["tcpu","cpi"]);
+  if(type==="tcpu"){
+    const inM = rand([1,2,4,8]);
+    const IN = inM*1e8;
+    const cpi = rand([1,1.5,2,2.5,3]);
+    const tc = rand([0.5,1,2,4]); // ns
+    const t = IN*cpi*tc*1e-9;
+    $("#practiceBody").innerHTML = `<div class="pcard">
+      <h3>⏱️ CPU 时间练习</h3>
+      <div class="prob">某程序的指令总数 <b>IN = ${inM}×10⁸</b> 条，平均 <b>CPI = ${cpi}</b>，时钟周期 <b>Tc = ${tc} ns</b>。<br>
+      求：CPU 执行时间 <b>Tcpu</b>（单位：秒，保留 3 位小数）。</div>
+      <div class="row">
+        <input type="number" step="0.001" id="answ" placeholder="输入 Tcpu(s)">
+        <button class="btn primary" id="chk">提交答案</button>
+      </div>
+      <div class="result" id="res"></div><div class="steps" id="stp"></div>
+    </div>`;
+    $("#chk").addEventListener("click",()=>{
+      const v=parseFloat($("#answ").value);
+      const ok=Math.abs(v-t)<=Math.max(0.02*t,0.01);
+      const res=$("#res"), stp=$("#stp");
+      res.className="result "+(ok?"ok":"no");
+      res.innerHTML=ok?`✅ 正确！Tcpu = ${t.toFixed(3)} s`:`❌ 再算算。正确答案 Tcpu = ${t.toFixed(3)} s`;
+      stp.style.display="block";
+      stp.innerHTML=`Tcpu = IN × CPI × Tc<br>= ${inM}×10⁸ × ${cpi} × ${tc}×10⁻⁹<br>= ${(IN*cpi*tc*1e-9).toFixed(4)} s ≈ <code>${t.toFixed(3)} s</code>`;
+    });
+  } else {
+    const p1=rand([20,25,30,40,50,60]); const p2=100-p1;
+    const c1=rand([1,2,4]); const c2=rand([1,1.5,2,3]);
+    const cpi = (p1/100)*c1 + (p2/100)*c2;
+    $("#practiceBody").innerHTML = `<div class="pcard">
+      <h3>📊 CPI 练习</h3>
+      <div class="prob">某程序指令：A 类占 <b>${p1}%</b>、CPI = <b>${c1}</b>；B 类占 <b>${p2}%</b>、CPI = <b>${c2}</b>。<br>求：平均 CPI（保留 2 位小数）。</div>
+      <div class="row"><input type="number" step="0.01" id="answ" placeholder="输入平均 CPI">
+      <button class="btn primary" id="chk">提交答案</button></div>
+      <div class="result" id="res"></div><div class="steps" id="stp"></div></div>`;
+    $("#chk").addEventListener("click",()=>{
+      const v=parseFloat($("#answ").value);
+      const ok=Math.abs(v-cpi)<=0.03;
+      const res=$("#res"), stp=$("#stp");
+      res.className="result "+(ok?"ok":"no");
+      res.innerHTML=ok?`✅ 正确！CPI = ${cpi.toFixed(2)}`:`❌ 再算算。正确答案 CPI = ${cpi.toFixed(2)}`;
+      stp.style.display="block";
+      stp.innerHTML=`CPI = ${p1}%×${c1} + ${p2}%×${c2}<br>= ${(p1/100*c1).toFixed(2)} + ${(p2/100*c2).toFixed(2)} ≈ <code>${cpi.toFixed(2)}</code>`;
+    });
+  }
+}
+
+/* ============ 测验 ============ */
+let quizState = null;
+function renderQuiz(){
+  if(!quizState){
+    // 随机抽 10 题
+    const shuffled = [...QUIZ].sort(()=>Math.random()-0.5).slice(0,10);
+    quizState = {qs:shuffled, cur:0, correct:0, answered:false};
+  }
+  const q = quizState.qs[quizState.cur];
+  if(!quizState.answered){
+    $("#app").innerHTML = `<div class="center">
+      <div class="pcard">
+        <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:13px">
+          <span>第 ${quizState.cur+1} / ${quizState.qs.length} 题</span><span>答对 ${quizState.correct} 题</span></div>
+        <h3 style="margin:14px 0">${esc(q.q)}</h3>
+        ${q.o.map((o,i)=>`<div class="opt" data-qopt="${i}" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;cursor:pointer">${String.fromCharCode(65+i)}. ${esc(o)}</div>`).join("")}
+        <div id="qres" style="margin-top:10px"></div>
+      </div>
+    </div>`;
+    document.querySelectorAll("[data-qopt]").forEach(el=>{
+      el.addEventListener("click",()=>{
+        if(quizState.answered) return;
+        quizState.answered=true;
+        const i=Number(el.dataset.qopt); const ok=i===q.a;
+        if(ok) quizState.correct++;
+        document.querySelectorAll("[data-qopt]").forEach((o,j)=>{
+          if(j===q.a) o.style.background="#e8f7ef",o.style.borderColor="#22c55e",o.style.fontWeight="700";
+          else if(j===i) o.style.background="#fee2e2",o.style.borderColor="#ef4444";
+        });
+        const r=$("#qres");
+        r.innerHTML = `${ok?'✅ 回答正确':'❌ 回答错误'}　<span style="color:var(--muted)">💡 ${esc(q.e)}</span>
+          <div style="margin-top:12px"><button class="btn primary" id="nextq">${quizState.cur>=quizState.qs.length-1?'查看成绩 →':'下一题 →'}</button></div>`;
+        $("#nextq").addEventListener("click",()=>{
+          if(quizState.cur>=quizState.qs.length-1){ finishQuiz(); return; }
+          quizState.cur++; quizState.answered=false; renderQuiz();
+        });
+      });
+    });
+    return;
+  }
+  // 已答未点下一题
+  $("#app").innerHTML = `<div class="center"><div class="pcard"><p>请点上方按钮继续。</p></div></div>`;
+  // 兜底：重绘
+  quizState.answered=false; renderQuiz();
+}
+function finishQuiz(){
+  const total = quizState.qs.length;
+  const best = state.quizBest||0;
+  const score = Math.round(quizState.correct/total*100);
+  if(score>best){ state.quizBest = score; save(); }
+  $("#app").innerHTML = `<div class="center"><div class="pcard" style="text-align:center">
+    <div class="scorebig">${quizState.correct}/${total}</div>
+    <p style="margin:6px 0">得分 <b>${score}</b> 分　（历史最好 ${state.quizBest} 分）</p>
+    <p class="sub">${score>=80?'很棒！概念已经掌握得不错了 👍':'别灰心，回“讲解”再过一遍，重点看答错的题。'}</p>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="btn primary" id="again">再测一次</button>
+      <button class="btn ghost" id="toback">回“讲解”</button>
+    </div></div></div>`;
+  $("#again").addEventListener("click",()=>{ quizState=null; renderQuiz(); });
+  $("#toback").addEventListener("click",()=>{ quizState=null; switchTab("lesson"); });
+}
+
+/* ============ 速记卡 ============ */
+function renderCards(){
+  const c = CARDS[state.flash % CARDS.length];
+  $("#app").innerHTML = `<div class="flashwrap">
+    <div class="pcard" style="text-align:center;margin-bottom:14px">
+      <b>🃏 速记卡</b>　<span class="sub">共 ${CARDS.length} 张 · 点击卡片翻面 · 考前背这个</span>
+    </div>
+    <div class="flash ${state.flashFlipped?'flipped':''}" id="flash">
+      <div class="flash-inner">
+        <div class="flash-face"><div class="tag">Q · 问题</div><div class="txt">${esc(c.q)}</div><div class="flash-hint" style="margin-top:20px">点击卡片看答案</div></div>
+        <div class="flash-face flash-back"><div class="tag">A · 答案</div><div class="txt">${esc(c.a)}</div></div>
+      </div>
+    </div>
+    <div class="flashctl">
+      <button class="btn ghost" id="cfPrev">← 上一张</button>
+      <span class="pagenum">${state.flash%CARDS.length+1} / ${CARDS.length}</span>
+      <button class="btn ghost" id="cfNext">下一张 →</button>
+    </div>
+    <div class="flashctl" style="margin-top:14px">
+      <button class="btn primary" id="cfShuffle">🔀 打乱顺序重来</button>
+    </div>
+  </div>`;
+  $("#flash").addEventListener("click",()=>{ state.flashFlipped=!state.flashFlipped; save(); renderCards(); });
+  $("#cfPrev").addEventListener("click",()=>{ state.flash=(state.flash-1+CARDS.length)%CARDS.length; state.flashFlipped=false; save(); renderCards(); });
+  $("#cfNext").addEventListener("click",()=>{ state.flash=(state.flash+1)%CARDS.length; state.flashFlipped=false; save(); renderCards(); });
+  $("#cfShuffle").addEventListener("click",()=>{ state.flash=0; state.flashFlipped=false; save(); renderCards(); });
+}
+
+/* ============ 答疑（内置问答） ============ */
+const QA_BANK = [{"q":"什么是指令系统？","kw":["指令系统","指令集","软硬件接口","体系结构核心"],"mi":0,"li":0,"a":"<b>指令系统</b>（指令集）：计算机体系结构设计的<b>核心</b>，是计算机的<b>软硬件接口</b>，是用机器语言/汇编语言写程序的用户所能看到的计算机基本属性。设计主要是确定<b>指令格式、数据类型、操作功能、操作数访问方式</b>。"},{"q":"指令系统设计要考虑什么？","kw":["设计要求","兼容性","可扩性","高密度"],"mi":0,"li":1,"a":"考虑应用领域、程序设计语言、编译程序、操作系统、硬件构成；继承软件资产、保证向后兼容。设计人员还注意：<b>兼容性</b>（系列机软件兼容）、<b>可扩性</b>（保留操作码空间）、<b>指令码高密度性</b>（高频指令优化）。"},{"q":"CISC 有什么特点？","kw":["cisc","复杂指令","微程序控制","缺点"],"mi":0,"li":2,"a":"<b>CISC</b>：微程序控制、有专用寄存器；控制器复杂、占大量芯片面积；复杂指令用得少、难优化编译；执行效率不高；指令系统与软件语义差别大、软件设计繁重。"},{"q":"RISC 和 CISC 有什么区别？Pentium 为什么结合？","kw":["risc","cisc","区别","pentium","硬连线","微代码"],"mi":0,"li":3,"a":"<b>CISC</b>：微程序控制、指令多而复杂，靠减少 IN。<br><b>RISC</b>：减少指令总数、简化功能、提高速度，靠降低 CPI。<br>Pentium：部分指令<b>硬连线</b>（一周期）属 RISC 特征，部分用<b>微代码</b>（2~3 周期）属 CISC 特征。"},{"q":"数据类型怎么分类？","kw":["数据类型","基本类型","结构类型","抽象类型","访问指针"],"mi":1,"li":0,"a":"数据类型=一组数据值的集合+可作用于其上的操作集。分类：<b>基本、结构、抽象、访问指针</b>。基本类型含位/位串、整数、实数、逻辑数、十进制、字符；8 位=1 字节。结构类型含向量、数组、字符串、堆栈、队列。"},{"q":"数据表示和数据结构有什么区别？","kw":["数据表示","数据结构","软件映象","硬件直接"],"mi":1,"li":1,"a":"<b>数据表示</b>：硬件直接辨认、指令系统可直接调用的类型。<br><b>数据结构</b>：结构化数据的组织方式，靠<b>软件映象</b>变换成机器的数据表示。<br>数据表示实质是<b>软硬件取舍</b>。"},{"q":"什么是自定义数据表示？分几类？","kw":["自定义数据表示","带标志符","数据描述符","语义差距"],"mi":1,"li":2,"a":"目的：缩短机器语言与高级语言对数据属性说明的<b>语义差距</b>；定义：由数据本身表明类型。两类：<b>带标志符的数据表示</b>（简单数据，合存）、<b>数据描述符</b>（复杂多维，分开存、多一级寻址、像程序一部分）。"},{"q":"带标志符和数据描述符有什么区别？","kw":["带标志符","数据描述符","分开存储","寻址","区别"],"mi":1,"li":2,"a":"①标志符与每个数据<b>合存</b>一个单元；描述符与数据<b>分开</b>。<br>②访问元素须先访问描述符，<b>至少多一级寻址</b>。<br>③描述符更像<b>程序的一部分</b>，不是数据的一部分。"},{"q":"指令编码有哪三种方法？","kw":["正交法","整体法","混合法","编码方法"],"mi":2,"li":0,"a":"<b>正交法</b>：分段独立，适合流水机、微程序少。<br><b>整体法</b>：分段相关、分界不清，省存储但微程序多。<br><b>混合法</b>：结合两者优点。"},{"q":"指令系统按操作数存放方式怎么分类？","kw":["堆栈型","累加器型","通用寄存器","r-r","r-m","m-m"],"mi":2,"li":1,"a":"<b>堆栈型</b>、<b>累加器型</b>、<b>通用寄存器型</b>；通用寄存器型又分 <b>R-R</b>（寄存器-寄存器）、<b>R-M</b>（寄存器-存储器）、<b>M-M</b>（存储器-存储器）。主要依据：CPU 中用何种存储方式放操作数。"},{"q":"统一编址、局部编址、隐含编址的区别？","kw":["统一编址","局部编址","隐含编址","编址方式"],"mi":2,"li":2,"a":"<b>统一编址</b>：所有部件编成一个一维空间，简化指令系统（如 VAX-11），但地址形成复杂。<br><b>局部编址</b>：各自从 0 开始，指令字短、范围大，但需区分标志。<br><b>隐含编址</b>：地址隐含在操作码（堆栈/累加器），快但欠规范。"},{"q":"直接、静态、动态定位有什么区别？","kw":["直接定位","静态定位","动态定位","基址寄存器","虚拟存储"],"mi":2,"li":3,"a":"<b>直接</b>：用物理地址，少用。<br><b>静态</b>：装入程序完成，装入后不能变；简单但不灵活、利用率低、不能共享。<br><b>动态</b>：基址寄存器、硬件支持；利用率高、可共享、支持虚拟存储，但需要硬件、算法复杂。"},{"q":"哈夫曼编码是什么思想？步骤？","kw":["哈夫曼","高频短码","编码步骤","平均长度"],"mi":2,"li":5,"a":"思想：<b>高频用短码、低频用长码</b>，使平均长度最短。步骤：按频率排序→最小两个合并相加→重复到只剩两个→最后两个定 0/1→由相加而成的分别定 0/1→直到所有符号有唯一码。"},{"q":"信息冗余量怎么算？例题结论？","kw":["信息源熵","信息冗余量","平均长度","操作码优化"],"mi":2,"li":7,"a":"H=−ΣPi·log2Pi；冗余量=<b>1−H/实际平均长度</b>。例题（7 种指令）：定长 3 位、冗余 <b>28%</b>；哈夫曼 2.20 位、冗余 <b>1.36%</b>；扩展操作码 2.30 位、冗余 <b>5.65%</b>。"},{"q":"RISC 的设计原则是什么？","kw":["risc设计原则","流水线","一个周期","寄存器","硬件逻辑"],"mi":3,"li":0,"a":"①选高频指令、少量 OS/高级语言支持、寻址一两种，指令少格式简单等长；②流水技术、一周期一指令、寄存器间操作、硬件逻辑控制、少量微程序；③简化编译。"},{"q":"RISC 和 CISC 的 Tcpu 怎么比较？","kw":["tcpu","cpi","in","risc cisc 比较"],"mi":3,"li":1,"a":"Tcpu = IN × CPI × Tc。CISC：IN 小、CPI 大（2~15）；RISC：IN 稍大（1.3~1.4）、CPI 小（1.1~1.4）。<b>RISC 靠降低 CPI，CISC 靠减少 IN</b>，RISC 的 Tcpu 更小。"},{"q":"流水线的数据相关和转移相关是什么？","kw":["流水线","数据相关","转移相关","相关性"],"mi":3,"li":2,"a":"<b>数据相关</b>：后一条指令要用前一条还没算完的结果。<b>转移相关</b>：碰到转移/分支，不知道下一条取哪，流水线可能断流。RISC 靠调度、延迟槽、优化编译减少停顿。"},{"q":"寄存器窗口重叠是什么？有什么用？","kw":["寄存器窗口","重叠","过程调用","环形缓冲"],"mi":3,"li":3,"a":"把寄存器组分成小组，每个过程一个<b>寄存器窗口</b>；调用时自动切换、<b>不需保存/恢复</b>；相邻窗口部分重叠便于传参；共 8 个窗口、环形，超过则送内存。<b>优点</b>：减少调用/返回时间、指令条数和访存次数。"},{"q":"RISC 的优化编译有什么特点？","kw":["优化编译","分配寄存器","重排调度","并行性"],"mi":3,"li":4,"a":"两个重点：<b>最佳分配寄存器</b>减少访存；<b>重新排序和调度</b>开发并行性。优点：指令少对称减轻负担；只有 LOAD/STORE 访存；多数一周期完成便于优化。"},{"q":"RISC 的三大技术是什么？","kw":["流水线","寄存器窗口","优化编译","risc技术"],"mi":3,"li":2,"a":"①<b>流水线结构和指令调度</b>（处理数据相关、转移相关）；②<b>寄存器窗口重叠</b>（8 窗口、减少调用开销）；③<b>优化编译</b>（最佳分配寄存器、重排调度开发并行）。"},{"q":"指令字由什么组成？操作码是什么？","kw":["指令字","操作码","地址码","2的n次方"],"mi":2,"li":4,"a":"指令字 = <b>操作码 + 地址码</b>。操作码告诉机器“做什么”，地址码告诉“对谁做”。n 位操作码最多表示 <b>2ⁿ</b> 种操作。定长编码译码简单但浪费空间，变长编码省空间但译码复杂；用平均长度 L=ΣPi·li 衡量。"},{"q":"码长怎么数？深度就是码长吗？","kw":["码长","深度","数深度","左0右1","叶子"],"mi":2,"li":6,"a":"对。<b>码长 = 从根走到该叶子经过的边数（深度）</b>。左 0 右 1，走几步就是几位。频率小的先合并、沉得深、码长；频率大的近根、码短。"},{"q":"定长操作码的位数怎么确定？","kw":["定长","操作码位数","log2","指令数"],"mi":2,"li":8,"a":"N 条指令定长取 <b>⌈log2 N⌉</b> 位（向上取整）。8 条 → 3 位；7 条 → 3 位。"},{"q":"扩展操作码限两种长度怎么设计？","kw":["扩展操作码","两种长度","前缀","短码","作业"],"mi":2,"li":8,"a":"短码给高频、长码给低频；短码必须留一个做长码前缀（如 11），所以 2 位短码最多 3 条；其余用 11xxx 长码。"},{"q":"编码比定长减少多少怎么算？","kw":["减少多少","比定长","差值","平均长度"],"mi":2,"li":8,"a":"<b>减少量 = 定长平均长度 − 变长平均长度</b>（绝对差值）；百分比 = 减少量 / 定长。如 2-5：霍夫曼 3.0−2.38=0.62 位；扩展 3.0−2.60=0.40 位。"}];
+
+function normQ(s){ return String(s).toLowerCase().replace(/[\s，。？！、；：""''（）()【】\[\]…·,.\?!;:'"—\-]/g,""); }
+function qBigrams(s){ const set=new Set(); for(let i=0;i<s.length-1;i++) set.add(s.slice(i,i+2)); return set; }
+function searchQA(query){
+  const u=normQ(query); if(!u) return [];
+  const ub=qBigrams(u);
+  return QA_BANK.map(item=>{
+    let score=0;
+    (item.kw||[]).forEach(k=>{ const nk=normQ(k); if(nk && u.includes(nk)) score+=4; });
+    const qb=qBigrams(normQ(item.q+item.a));
+    let ov=0; ub.forEach(b=>{ if(qb.has(b)) ov++; });
+    score += ov*0.6;
+    if(normQ(item.q).includes(u)) score+=3;
+    return {item,score};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3);
+}
+function renderQA(){
+  const chips=["什么是计算机系统结构？","透明性是什么意思？","结构、组成、实现怎么区分？","Flynn 分四类是哪四类？","Amdahl 公式怎么用？","CPI 怎么算？","冯诺依曼六大特征是什么？","考试会怎么考？"];
+  $("#app").innerHTML = `<div class="qa-wrap">
+    <div class="pcard">
+      <h3>💬 遇到不懂的，直接问我</h3>
+      <p class="sub">用大白话打字问（例：“Amdahl 公式怎么用”“结构组成区别”），我从本章知识里找答案；找不到就换个说法，或回聊天里问我本人。</p>
+      <div class="qa-search">
+        <input id="qaInput" placeholder="输入你的问题，例如：加速比怎么算？" autocomplete="off">
+        <button class="btn primary" id="qaBtn">📚 查知识库</button>
+        <button class="btn" id="qaAiBtn" style="background:#0ea5a4;color:#fff;white-space:nowrap">🧠 问 AI</button>
+      </div>
+      <div class="sub" id="qaStatus" style="margin-top:6px">在线服务：检测中…</div>
+      <div class="chips" id="qaChips">${chips.map(q=>`<span class="chip" data-q="${esc(q)}">${esc(q)}</span>`).join("")}</div>
+    </div>
+    <div id="qaOut"></div>
+  </div>`;
+  const input=$("#qaInput");
+  const run=()=>{ const v=input.value.trim(); if(v) showQA(v); else input.focus(); };
+  $("#qaBtn").addEventListener("click", run);
+  $("#qaAiBtn").addEventListener("click", ()=>{ const v=input.value.trim(); if(v) askAI(v); else input.focus(); });
+  input.addEventListener("keydown", e=>{ if(e.key==="Enter") run(); });
+  document.querySelectorAll("#qaChips .chip").forEach(c=>{
+    c.addEventListener("click", ()=>{ input.value=c.dataset.q; showQA(c.dataset.q); });
+  });
+  const st=$("#qaStatus");
+  fetch(API_BASE+"/api/health").then(r=>r.json()).then(d=>{
+    st.innerHTML = d.hasKey ? "🟢 在线服务已连接，点「🧠 问 AI」可问任意问题" : "🟡 在线服务已启动但未填 API Key（见 答疑服务/config.json）";
+  }).catch(()=>{
+    st.innerHTML = "⚪ 在线服务未启动——要用「问 AI」，请双击 <b>启动答疑服务.bat</b>；离线「查知识库」不受影响。";
+  });
+  input.focus();
+}
+function showQA(query){
+  const out=$("#qaOut"); const res=searchQA(query);
+  if(!res.length){
+    out.innerHTML=`<div class="qa-result"><div class="qa-none">😅 本章知识库里没找到直接答案。<br>换个说法（例：“透明性”“CPI”“Flynn”“加速比”）再试，或者回聊天里问我。</div></div>`;
+    return;
+  }
+  out.innerHTML = res.map(({item})=>{
+    const foot = item.mi!=null ? `<div class="qa-foot"><a data-qa-go="${item.mi}-${item.li}">去学这一节 →</a></div>` : "";
+    return `<div class="qa-result"><div class="qa-q">❓ ${esc(item.q)}</div><div class="qa-a">${item.a}</div>${foot}</div>`;
+  }).join("");
+  document.querySelectorAll("[data-qa-go]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const [mi,li]=el.dataset.qaGo.split("-").map(Number);
+      state.mi=mi; state.li=li; state.step=0; state.tab="lesson"; save(); render(); scrollTop();
+    });
+  });
+}
+
+/* ============ 在线 AI 答疑 ============ */
+const API_BASE = (typeof location!=="undefined" && location.protocol==="file:") ? "http://127.0.0.1:8765" : "";
+let qaHistory = [];
+function fmtMd(s){
+  let t = esc(s);
+  t = t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
+  t = t.replace(/\n/g, "<br>");
+  return t;
+}
+async function askAI(query){
+  const out = $("#qaOut");
+  out.innerHTML = `<div class="qa-result"><div class="qa-q">❓ ${esc(query)}</div><div class="qa-a" id="aiAns">🧠 正在思考…</div></div>`;
+  qaHistory.push({role:"user", content:query});
+  try{
+    const r = await fetch(API_BASE+"/api/chat", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ question:query, history:qaHistory.slice(-8), scope:"ch2" })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error==="no_key" ? "还没填 API Key（见 答疑服务/config.json）" : (d.message||d.error||("HTTP "+r.status)));
+    const ans = d.answer || "（空回答）";
+    qaHistory.push({role:"assistant", content:ans});
+    const el = $("#aiAns"); if(el) el.innerHTML = fmtMd(ans);
+  }catch(e){
+    const el = $("#aiAns");
+    if(el) el.innerHTML = "⚠️ 连不上在线服务：" + esc(e.message||e) + "<br><br>请确认：① 双击运行了 <b>启动答疑服务.bat</b>；② 已把 DeepSeek API Key 填进 <b>答疑服务/config.json</b>；③ 网络正常。";
+  }
+}
+
+/* ============ 悬浮 AI 答疑窗 ============ */
+function mdHtml(s){
+  let t = esc(s);
+  // 去 LaTeX 标记/命令，避免聊天窗里出现一堆反斜杠
+  t = t.replace(/\\\[|\\\]|\\\(|\\\)|\$/g, "");
+  t = t.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "$1/$2");
+  t = t.replace(/\\boxed\{([^{}]*)\}/g, "$1");
+  t = t.replace(/\\times/g, "×").replace(/\\cdot/g, "·").replace(/\\approx/g, "≈");
+  t = t.replace(/\\to/g, "→").replace(/\\leq|\\le\b/g, "≤").replace(/\\geq|\\ge\b/g, "≥");
+  t = t.replace(/\\infty/g, "∞").replace(/\\sum/g, "Σ").replace(/\\pm/g, "±");
+  t = t.replace(/\\quad|\\qquad|\\,|\\;|\\!/g, " ");
+  // 标题号 / 分隔线
+  t = t.replace(/^#{1,6}\s*/gm, "");
+  t = t.replace(/^---+$/gm, "");
+  // 行内格式
+  t = t.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
+  t = t.replace(/\n/g, "<br>");
+  return t;
+}
+function initQAWidget(){
+  if($("#qaFab")) return;
+  const fab = document.createElement("div");
+  fab.id = "qaFab"; fab.className = "qa-fab"; fab.title = "问 AI（悬浮答疑）";
+  fab.innerHTML = '<span class="qa-fab-ico">💬</span><span class="qa-fab-txt">问 AI</span>';
+  const panel = document.createElement("div");
+  panel.id = "qaPanel"; panel.className = "qa-panel";
+  panel.setAttribute("aria-hidden","true");
+  panel.innerHTML = [
+    '<div class="qa-head">',
+      '<div class="qa-head-t"><span class="qa-dot"></span>鲸鱼老师 · 一对一答疑</div>',
+      '<div class="qa-head-btns"><button id="qaClear" title="清空对话">🗑</button><button id="qaClose" title="关闭">✕</button></div>',
+    '</div>',
+    '<div class="qa-msgs" id="qaMsgs"></div>',
+    '<div class="qa-inputbar">',
+      '<textarea id="qaText" rows="2" placeholder="用大白话问，例如：加速比怎么算？（Enter 发送 / Shift+Enter 换行）"></textarea>',
+      '<div class="qa-btns"><button class="qa-mini" id="qaSendKB">📚 知识库</button><button class="qa-send" id="qaSendAI">🧠 问 AI</button></div>',
+    '</div>',
+    '<div class="qa-status" id="qaStatus2">检测在线服务…</div>'
+  ].join("");
+  document.body.appendChild(fab);
+  document.body.appendChild(panel);
+
+  const msgs = $("#qaMsgs");
+  function scrollMsgs(){ msgs.scrollTop = msgs.scrollHeight; }
+  function addMsg(role, html, rawText, question){
+    const d = document.createElement("div");
+    d.className = "msg " + role;
+    d.innerHTML = '<div class="who">' + (role==="user" ? "你" : "鲸鱼老师") + '</div><div class="bubble">' + html + '</div>';
+    if(role==="ai" && rawText){
+      const b = document.createElement("button");
+      b.className = "msg-ks"; b.textContent = "📚 知识补充";
+      b.addEventListener("click", ()=>{ try{ openKs(rawText); }catch(e){} });
+      d.appendChild(b);
+      const nb = document.createElement("button");
+      nb.className = "msg-note"; nb.textContent = "📌 存为笔记";
+      nb.addEventListener("click", ()=>{
+        newNote({ q: question || "", a: rawText, title: (question || "").slice(0, 50) });
+        nb.textContent = "✅ 已存"; nb.disabled = true;
+        try{
+          openKs();
+          const tab = document.querySelector('#ksDrawer .ks-tabb button[data-kstab="notes"]');
+          if(tab) tab.click();
+          renderNotes();
+        }catch(e){}
+      });
+      d.appendChild(nb);
+    }
+    msgs.appendChild(d); scrollMsgs(); return d;
+  }
+  function addTyping(){
+    const d = document.createElement("div");
+    d.className = "msg ai typing";
+    d.innerHTML = '<div class="who">鲸鱼老师</div><div class="bubble"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div>';
+    msgs.appendChild(d); scrollMsgs(); return d;
+  }
+  function openPanel(){ panel.classList.add("open"); panel.setAttribute("aria-hidden","false"); setTimeout(()=>{ var t=$("#qaText"); if(t) t.focus(); }, 60); }
+  function closePanel(){ panel.classList.remove("open"); panel.setAttribute("aria-hidden","true"); }
+  fab.addEventListener("click", ()=>{ panel.classList.contains("open") ? closePanel() : openPanel(); });
+  $("#qaClose").addEventListener("click", closePanel);
+  $("#qaClear").addEventListener("click", ()=>{ msgs.innerHTML=""; qaHistory=[]; addMsg("ai","已清空，重新开始吧 👋"); });
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape") closePanel(); });
+
+  /* —— 拖动 & 缩放 —— */
+  const headEl = panel.querySelector(".qa-head");
+  const resizer = document.createElement("div");
+  resizer.className = "qa-resizer";
+  resizer.title = "拖动调整大小";
+  panel.appendChild(resizer);
+  const GEOM_KEY = "dsh_ch1_qa_geom";
+  function isMobile(){ return window.matchMedia("(max-width: 560px)").matches; }
+  function applyGeom(g){
+    if(!g) return;
+    panel.style.left = g.left + "px"; panel.style.top = g.top + "px";
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+    panel.style.width = g.width + "px"; panel.style.height = g.height + "px";
+  }
+  function saveGeom(){
+    if(isMobile()) return;
+    const r = panel.getBoundingClientRect();
+    try{ localStorage.setItem(GEOM_KEY, JSON.stringify({left:r.left, top:r.top, width:r.width, height:r.height})); }catch(e){}
+  }
+  try{ const g = JSON.parse(localStorage.getItem(GEOM_KEY) || "null"); if(g) applyGeom(g); }catch(e){}
+
+  let drag = null;
+  headEl.addEventListener("pointerdown", e=>{
+    if(isMobile() || e.target.closest("button")) return;
+    const r = panel.getBoundingClientRect();
+    panel.style.left = r.left + "px"; panel.style.top = r.top + "px";
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    headEl.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  headEl.addEventListener("pointermove", e=>{
+    if(!drag) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    let x = e.clientX - drag.dx, y = e.clientY - drag.dy;
+    x = Math.max(0, Math.min(window.innerWidth - w, x));
+    y = Math.max(0, Math.min(window.innerHeight - h, y));
+    panel.style.left = x + "px"; panel.style.top = y + "px";
+  });
+  headEl.addEventListener("pointerup", ()=>{ if(drag){ drag = null; saveGeom(); } });
+  headEl.addEventListener("pointercancel", ()=>{ drag = null; saveGeom(); });
+
+  let rz = null;
+  resizer.addEventListener("pointerdown", e=>{
+    if(isMobile()) return;
+    const r = panel.getBoundingClientRect();
+    rz = { x: e.clientX, y: e.clientY, w: r.width, h: r.height };
+    resizer.setPointerCapture(e.pointerId);
+    e.preventDefault(); e.stopPropagation();
+  });
+  resizer.addEventListener("pointermove", e=>{
+    if(!rz) return;
+    const w = Math.max(320, Math.min(window.innerWidth - 20, rz.w + (e.clientX - rz.x)));
+    const h = Math.max(300, Math.min(window.innerHeight - 20, rz.h + (e.clientY - rz.y)));
+    panel.style.width = w + "px"; panel.style.height = h + "px";
+  });
+  resizer.addEventListener("pointerup", ()=>{ if(rz){ rz = null; saveGeom(); } });
+  resizer.addEventListener("pointercancel", ()=>{ rz = null; saveGeom(); });
+
+
+  fetch(API_BASE+"/api/health").then(r=>r.json()).then(d=>{
+    $("#qaStatus2").innerHTML = d.hasKey ? "🟢 在线服务已连接" : "🟡 服务已启动但未配 API Key";
+  }).catch(()=>{ $("#qaStatus2").innerHTML = "⚪ 在线服务未启动（双击 启动答疑服务.bat 可用）；知识库不受影响"; });
+
+  async function sendAI(){
+    const q = $("#qaText").value.trim(); if(!q) return;
+    $("#qaText").value = "";
+    addMsg("user", mdHtml(q));
+    qaHistory.push({role:"user", content:q});
+    const t = addTyping();
+    try{
+      const r = await fetch(API_BASE+"/api/chat", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question:q, history:qaHistory.slice(-8), scope:"ch2"}) });
+      const d = await r.json();
+      if(!r.ok) throw new Error(d.error==="no_key" ? "还没填 API Key（见 答疑服务/config.json）" : (d.message||d.error||("HTTP "+r.status)));
+      const ans = d.answer || "（空回答）";
+      qaHistory.push({role:"assistant", content:ans});
+      t.remove(); addMsg("ai", mdHtml(ans), ans, q);
+    }catch(e){
+      t.remove();
+      addMsg("ai", "⚠️ 连不上在线服务：" + esc(e.message||e) + "<br><br>① 双击 <b>启动答疑服务.bat</b>；② 确认 Key 已配；③ 网络正常。也可以先点「📚 知识库」。");
+    }
+  }
+  function sendKB(){
+    const q = $("#qaText").value.trim(); if(!q) return;
+    $("#qaText").value = "";
+    addMsg("user", mdHtml(q));
+    const res = searchQA(q);
+    if(!res.length){
+      addMsg("ai", "😅 本章知识库没找到直接答案。换个说法（如“透明性”“CPI”“Flynn”）再试，或点「🧠 问 AI」在线问。");
+      return;
+    }
+    res.forEach(({item})=>{
+      let html = item.a;
+      if(item.mi!=null) html += '<div class="qa-foot"><a class="qa-go" data-mi="' + item.mi + '" data-li="' + item.li + '">去学这一节 →</a></div>';
+      const d = addMsg("ai", html, item.a, q);
+      const link = d.querySelector(".qa-go");
+      if(link) link.addEventListener("click", ()=>{
+        state.mi = Number(link.dataset.mi); state.li = Number(link.dataset.li); state.step = 0; state.tab = "lesson"; save(); render(); scrollTop(); closePanel();
+      });
+    });
+  }
+  $("#qaSendAI").addEventListener("click", sendAI);
+  $("#qaSendKB").addEventListener("click", sendKB);
+  $("#qaText").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendAI(); } });
+  addMsg("ai", "👋 我是鲸鱼老师，开始吧！哪里卡住直接问：<br>• 「🧠 问 AI」：联网问，什么都能答<br>• 「📚 知识库」：离线、本章范围、秒回");
+}
+
+/* ============ 知识补充（右侧抽屉） ============ */
+let ksState = { related: [] };
+function ensureKsDrawer(){
+  if(document.getElementById("ksDrawer")) return;
+  const bd = document.createElement("div"); bd.id="ksBackdrop"; bd.className="ks-backdrop2";
+  const dr = document.createElement("div"); dr.id="ksDrawer"; dr.className="ks-drawer";
+  dr.innerHTML = [
+    '<div class="ks-dhead"><div class="t">📚 知识补充</div><button class="x" id="ksClose2" title="关闭">✕</button></div>',
+    '<div class="ks-tabb"><button data-kstab="know" class="active">📖 知识点索引</button><button data-kstab="notes">📝 我的笔记</button></div>',
+    '<div class="ks-dbody">',
+      '<div id="ksKnowPane"><input id="ksSearch" class="ks-search" placeholder="搜索知识点，如：层次结构 / Flynn / Amdahl"><div id="ksList"></div></div>',
+      '<div id="ksNotesPane" style="display:none"><div class="note-toolbar"><button class="ks-addnote" id="ksAddNote">＋ 新建笔记</button><button class="ks-addnote" id="ksExportNotes">导出</button><label class="ks-addnote" style="display:inline-block">导入<input type="file" id="ksImportNotes" accept="application/json" hidden></label></div><div id="ksNoteList"></div></div>',
+    '</div>'
+  ].join("");
+  document.body.appendChild(bd); document.body.appendChild(dr);
+  bd.addEventListener("click", closeKs);
+  $("#ksClose2").addEventListener("click", closeKs);
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeKs(); });
+  document.querySelectorAll("#ksDrawer .ks-tabb button").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      document.querySelectorAll("#ksDrawer .ks-tabb button").forEach(x=>x.classList.toggle("active", x===b));
+      const tab = b.dataset.kstab;
+      $("#ksKnowPane").style.display = tab==="know" ? "" : "none";
+      $("#ksNotesPane").style.display = tab==="notes" ? "" : "none";
+      if(tab==="notes") renderNotes();
+    });
+  });
+  $("#ksSearch").addEventListener("input", renderKsKnow);
+  $("#ksAddNote").addEventListener("click", addNote);
+  $("#ksExportNotes").addEventListener("click", exportNotes);
+  $("#ksImportNotes").addEventListener("change", importNotes);
+}
+function ksEntryHtml(it){
+  const go = it.mi!=null ? '<span class="ks-go" data-mi="'+it.mi+'" data-li="'+it.li+'">去学这一节 →</span>' : "";
+  return '<details class="ks-entry"><summary>'+esc(it.q)+'</summary><div class="ans">'+it.a+go+'</div></details>';
+}
+function renderKsKnow(){
+  ensureKsDrawer();
+  const q = ($("#ksSearch") ? $("#ksSearch").value : "").trim().toLowerCase();
+  const match = it => !q || (it.q+" "+(it.kw||[]).join(" ")+" "+it.a).toLowerCase().includes(q);
+  let html = "";
+  if(!q && ksState.related && ksState.related.length){
+    html += '<div class="ks-group">与刚才的回答相关</div>';
+    ksState.related.forEach(it=> html += ksEntryHtml(it));
+  }
+  const groups = {};
+  QA_BANK.filter(match).forEach(it=>{ const k = it.mi!=null ? it.mi : "x"; (groups[k]=groups[k]||[]).push(it); });
+  const keys = Object.keys(groups).sort((a,b)=> a==="x" ? 1 : b==="x" ? -1 : Number(a)-Number(b));
+  keys.forEach(k=>{
+    const title = k==="x" ? "其他" : (CURRICULUM[k] ? CURRICULUM[k].icon+" "+CURRICULUM[k].title : "其他");
+    html += '<div class="ks-group">'+esc(title)+'</div>';
+    groups[k].forEach(it=> html += ksEntryHtml(it));
+  });
+  if(!html) html = '<div class="ks-none">没有匹配的知识点，换个关键词试试。</div>';
+  $("#ksList").innerHTML = html;
+  document.querySelectorAll("#ksList .ks-go").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const mi = Number(el.dataset.mi), li = Number(el.dataset.li);
+      state.mi = mi; state.li = li; state.step = 0; state.tab = "lesson"; save(); render(); scrollTop(); closeKs();
+    });
+  });
+}
+/* ===== 统一笔记（跨章节共享） ===== */
+const NOTES_KEY = "dsh_notes_all_v1";
+const LEGACY_KEYS = ["dsh_ch1_notes_v2","dsh_ch2_notes_v2","dsh_ch3_notes_v2","dsh_ch4_notes_v2","dsh_ch5_notes_v2"];
+function chLabel(ch){ return ({ch1:"第一章",ch2:"第二章",ch3:"第三章",ch4:"第四章",ch5:"第五章"})[ch] || "笔记"; }
+function loadNotes(){
+  let arr = [];
+  try{ arr = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]"); }catch(e){ arr = []; }
+  if(!Array.isArray(arr)) arr = [];
+  let changed = false;
+  LEGACY_KEYS.forEach((k, i) => {
+    try{
+      const old = JSON.parse(localStorage.getItem(k) || "[]");
+      if(Array.isArray(old)) old.forEach(o => {
+        if(typeof o === "string") o = { content: o, updatedAt: Date.now() };
+        const id = o.id || ("legacy-" + k + "-" + (o.updatedAt || Date.now()) + "-" + Math.random().toString(36).slice(2,5));
+        if(arr.some(x => x.id === id)) return;
+        arr.push({ id: id, ch: "ch" + (i + 1), title: o.title || "", content: o.content || "", q: o.q || "", a: o.a || "", updatedAt: o.updatedAt || Date.now() });
+        changed = true;
+      });
+    }catch(e){}
+  });
+  if(changed){ try{ localStorage.setItem(NOTES_KEY, JSON.stringify(arr)); }catch(e){} }
+  return arr;
+}
+function saveNotes(arr){ try{ localStorage.setItem(NOTES_KEY, JSON.stringify(arr)); }catch(e){} }
+function newNote(extra){
+  const arr = loadNotes();
+  const n = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), ch: CHAPTER_ID, title: "", content: "", q: "", a: "", updatedAt: Date.now() }, extra || {});
+  arr.unshift(n); saveNotes(arr); return n;
+}
+function updateNote(id, patch){
+  const arr = loadNotes(); const it = arr.find(x => x.id === id);
+  if(it){ Object.assign(it, patch); it.updatedAt = Date.now(); saveNotes(arr); }
+}
+function deleteNote(id){ saveNotes(loadNotes().filter(x => x.id !== id)); }
+function addNote(){
+  const n = newNote({});
+  renderNotes();
+  setTimeout(()=>{ openNoteModal(n.id); }, 0);
+}
+function exportNotes(){
+  const blob = new Blob([JSON.stringify(loadNotes(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "笔记备份-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+}
+function importNotes(e){
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const incoming = JSON.parse(r.result);
+      if(!Array.isArray(incoming)) throw new Error("格式不对");
+      const arr = loadNotes();
+      incoming.forEach(o => {
+        if(!o || !o.id) return;
+        const i = arr.findIndex(x => x.id === o.id);
+        if(i >= 0) arr[i] = Object.assign({}, arr[i], o); else arr.push(o);
+      });
+      saveNotes(arr); renderNotes();
+      alert("已导入 " + incoming.length + " 条笔记");
+    }catch(err){ alert("导入失败：" + err.message); }
+    e.target.value = "";
+  };
+  r.readAsText(f);
+}
+function renderNotes(){
+  const list = $("#ksNoteList"); if(!list) return;
+  const arr = loadNotes();
+  if(!arr.length){ list.innerHTML = '<div class="ks-none">还没有笔记。点「＋ 新建笔记」，或在 AI 回答旁点「📌 存为笔记」。</div>'; return; }
+  list.innerHTML = arr.map(n => {
+    const title = n.title || n.q || (n.content || "").replace(/<[^>]+>/g, " ").trim().slice(0, 40) || "未命名笔记";
+    const prev = (n.content || "").replace(/<[^>]+>/g, " ").trim().slice(0, 90) || (n.a ? "AI：" + (n.a || "").replace(/<[^>]+>/g, " ").trim().slice(0, 70) : "（空）");
+    return '<div class="note-card" data-id="' + n.id + '">'
+      + '<div class="note-top"><span class="note-tag">' + esc(chLabel(n.ch)) + '</span><span class="note-time">' + new Date(n.updatedAt).toLocaleString() + '</span></div>'
+      + '<div class="note-title">' + esc(title) + '</div>'
+      + '<div class="note-preview">' + esc(prev) + '</div>'
+      + '<div class="note-acts"><button data-act="open">🔍 放大 / 编辑</button><button data-act="del">删除</button></div>'
+      + '</div>';
+  }).join("");
+  list.querySelectorAll(".note-card").forEach(card => {
+    const id = card.dataset.id;
+    card.querySelector('[data-act="open"]').addEventListener("click", ()=>openNoteModal(id));
+    card.querySelector('[data-act="del"]').addEventListener("click", ()=>{ if(confirm("删除这条笔记？")){ deleteNote(id); renderNotes(); } });
+  });
+}
+let curNoteId = null;
+function ensureNoteModal(){
+  if($("#noteModal")) return;
+  const m = document.createElement("div"); m.id = "noteModal"; m.className = "note-modal";
+  m.innerHTML = '<div class="nm-box">'
+    + '<div class="nm-head"><div class="nm-t">📝 编辑笔记</div><div class="nm-hbtns"><button id="nmClose">✕</button></div></div>'
+    + '<input id="nmTitle" class="nm-title" placeholder="标题（可空）">'
+    + '<div class="nm-meta" id="nmMeta"></div>'
+    + '<div class="nm-qa" id="nmQA"></div>'
+    + '<div class="nm-tools"><span class="nm-tools-l">荧光笔：</span>'
+    + '<button data-hl="#fff59d" style="background:#fff59d">黄</button>'
+    + '<button data-hl="#a7f3d0" style="background:#a7f3d0">绿</button>'
+    + '<button data-hl="#bfdbfe" style="background:#bfdbfe">蓝</button>'
+    + '<button data-hl="#fecaca" style="background:#fecaca">红</button>'
+    + '<button data-hl="">清除</button>'
+    + '<button id="nmInsertA">把 AI 回答插入正文</button></div>'
+    + '<div id="nmEditor" class="nm-editor" contenteditable="true" spellcheck="false"></div>'
+    + '<div class="nm-foot"><button id="nmSave" class="nm-save">保存</button><button id="nmDel" class="nm-del">删除</button><button id="nmCancel">取消</button></div>'
+    + '</div>';
+  document.body.appendChild(m);
+  m.addEventListener("click", e => { if(e.target === m) closeNoteModal(); });
+  $("#nmClose").addEventListener("click", closeNoteModal);
+  $("#nmCancel").addEventListener("click", closeNoteModal);
+  $("#nmSave").addEventListener("click", saveNoteModal);
+  $("#nmDel").addEventListener("click", ()=>{ if(curNoteId && confirm("删除这条笔记？")){ deleteNote(curNoteId); renderNotes(); closeNoteModal(); } });
+  m.querySelectorAll("[data-hl]").forEach(b => {
+    b.addEventListener("mousedown", e => e.preventDefault());
+    b.addEventListener("click", () => {
+      const ed = $("#nmEditor"); if(!ed) return;
+      ed.focus();
+      const color = b.dataset.hl;
+      try{
+        if(color) document.execCommand("hiliteColor", false, color);
+        else document.execCommand("removeFormat", false, null);
+      }catch(e){}
+    });
+  });
+  $("#nmInsertA").addEventListener("click", ()=>{
+    const it = loadNotes().find(x => x.id === curNoteId);
+    if(!it || !it.a){ alert("这条笔记没有 AI 回答可插入"); return; }
+    const ed = $("#nmEditor");
+    ed.innerHTML += '<div class="nm-quote">' + esc((it.a || "").replace(/<[^>]+>/g, " ")) + '</div>';
+    ed.focus();
+  });
+}
+function openNoteModal(id){
+  const it = loadNotes().find(x => x.id === id); if(!it) return;
+  ensureNoteModal(); curNoteId = id;
+  $("#nmTitle").value = it.title || "";
+  $("#nmMeta").innerHTML = '<span class="note-tag">' + esc(chLabel(it.ch)) + '</span> <span>' + new Date(it.updatedAt).toLocaleString() + '</span>';
+  $("#nmQA").innerHTML = (it.q ? '<div class="nm-q"><b>我的问题：</b>' + esc(it.q) + '</div>' : '')
+    + (it.a ? '<div class="nm-a"><b>AI 回答：</b>' + esc((it.a || "").replace(/<[^>]+>/g, " ")) + '</div>' : '');
+  $("#nmEditor").innerHTML = it.content || "";
+  $("#noteModal").classList.add("open");
+}
+function closeNoteModal(){ const m = $("#noteModal"); if(m) m.classList.remove("open"); curNoteId = null; }
+function saveNoteModal(){
+  if(!curNoteId) return;
+  const title = $("#nmTitle").value.trim();
+  const content = $("#nmEditor").innerHTML;
+  updateNote(curNoteId, { title: title, content: content });
+  renderNotes(); closeNoteModal();
+}
+
+function openKs(rawText){
+  ensureKsDrawer();
+  ksState.related = rawText ? searchQA(rawText).map(x=>x.item) : [];
+  document.querySelectorAll("#ksDrawer .ks-tabb button").forEach(x=>x.classList.toggle("active", x.dataset.kstab==="know"));
+  $("#ksKnowPane").style.display = ""; $("#ksNotesPane").style.display = "none";
+  $("#ksSearch").value = "";
+  renderKsKnow();
+  document.getElementById("ksDrawer").classList.add("open");
+  document.getElementById("ksBackdrop").classList.add("open");
+}
+function closeKs(){
+  const d = document.getElementById("ksDrawer"), b = document.getElementById("ksBackdrop");
+  if(d) d.classList.remove("open");
+  if(b) b.classList.remove("open");
+}
+
+/* ============ 动画演示（做题方法） ============ */
+function renderDemo(step){
+  const cfg = Object.assign({}, step);
+  const encoded = encodeURIComponent(JSON.stringify(cfg));
+  return `<div class="demo" data-demo="${step.kind}" data-cfg="${encoded}">
+    <div class="demo-title">🎬 演示：${esc(step.title || "跟着动画看一遍")}</div>
+    <div class="demo-stage"></div>
+    <div class="demo-ctl"><button class="d-play">▶ 播放</button><button class="d-reset">↺ 重置</button></div>
+  </div>`;
+}
+function initDemos(){
+  document.querySelectorAll("[data-demo]").forEach(el=>{
+    if(el._init) return; el._init = true;
+    let cfg = {};
+    try{ cfg = JSON.parse(decodeURIComponent(el.dataset.cfg)); }catch(e){}
+    const stage = el.querySelector(".demo-stage");
+    const play = el.querySelector(".d-play");
+    const reset = el.querySelector(".d-reset");
+    if(el.dataset.demo === "amdahl") buildAmdahl(stage, cfg, play, reset);
+    else if(el.dataset.demo === "cpi") buildCpi(stage, cfg, play, reset);
+    else if(el.dataset.demo === "huffman") buildHuffman(stage, cfg, play, reset);
+  });
+}
+function buildAmdahl(stage, cfg, play, reset){
+  const fe = cfg.fe != null ? cfg.fe : 0.2;
+  const re = cfg.re != null ? cfg.re : 10;
+  const after = (1-fe) + fe/re;
+  const sp = 1/after;
+  stage.innerHTML = `<div class="demo-row"><span class="demo-lb">改进前</span><div class="demo-track"><div class="demo-seg" style="width:${fe*100}%;background:#fca5a5">可改进 ${(fe*100).toFixed(0)}%</div><div class="demo-seg" style="width:${(1-fe)*100}%;background:#bfdbfe">不可改进 ${((1-fe)*100).toFixed(0)}%</div></div></div>
+  <div class="demo-row"><span class="demo-lb">改进后</span><div class="demo-track"><div class="demo-seg" id="da-fe" style="width:${fe*100}%;background:#fca5a5;transition:width .8s">${(fe*100).toFixed(0)}%</div><div class="demo-seg" style="width:${(1-fe)*100}%;background:#bfdbfe">${((1-fe)*100).toFixed(0)}%</div></div></div>
+  <div class="demo-log">改进后总时间 = (1−fe) + fe/re = ${after.toFixed(4)}；Sp = 1/总时间 ≈ <b>${sp.toFixed(3)}</b>。看：可改进部分从 ${(fe*100).toFixed(0)}% 缩到 ${(fe/re*100).toFixed(1)}%，但不可改进的 ${((1-fe)*100).toFixed(0)}% 纹丝不动——这就是 Amdahl 的天花板。</div>`;
+  const seg = stage.querySelector("#da-fe");
+  play.addEventListener("click", ()=>{ seg.style.width = (fe/re*100) + "%"; seg.textContent = (fe/re*100).toFixed(1) + "%"; play.disabled = true; });
+  reset.addEventListener("click", ()=>{ seg.style.transition = "none"; seg.style.width = fe*100 + "%"; seg.textContent = (fe*100).toFixed(0) + "%"; void seg.offsetWidth; seg.style.transition = "width .8s"; play.disabled = false; });
+}
+function buildCpi(stage, cfg, play, reset){
+  const items = cfg.items || [];
+  const cpi = items.reduce((s,it)=>s + it.p*it.cpi, 0);
+  const colors = ["#c7d2fe","#a7f3d0","#fde68a","#fecaca","#ddd6fe"];
+  stage.innerHTML = `<div class="demo-track" style="height:34px">${items.map((it,i)=>`<div class="demo-seg" style="width:${it.p*100}%;background:${colors[i%5]}">${esc(it.label)} ${(it.p*100).toFixed(0)}%×${it.cpi}</div>`).join("")}</div>
+  <div class="demo-log">CPI = Σ 比例×CPI = ${items.map(it=>`${it.p}×${it.cpi}`).join(" + ")} = <b>${cpi.toFixed(2)}</b></div>`;
+}
+function buildHuffman(stage, cfg, play, reset){
+  const freqs = (cfg.freqs || []).map((f,i)=>({id:i,label:f.label||("I"+(i+1)),p:f.p}));
+  const base = freqs.map(f=>({id:f.id,label:f.label,p:f.p,children:null}));
+  let cur = base.map(n=>Object.assign({}, n));
+  let stepIdx = 0, timer = null;
+  stage.innerHTML = `<div class="demo-list"></div><div class="demo-log">点“播放”，看每次合并“当前最小的两个”。</div>`;
+  const listEl = stage.querySelector(".demo-list");
+  const logEl = stage.querySelector(".demo-log");
+  function draw(hl){
+    const sorted = [...cur].sort((a,b)=>a.p-b.p);
+    listEl.innerHTML = sorted.map(n=>`<div class="demo-row"><div class="demo-bar" data-id="${n.id}" style="width:${Math.max(8,n.p*100)}%">${n.label} ${n.p.toFixed(2)}</div></div>`).join("");
+    if(hl) hl.forEach(id=>{ const b=listEl.querySelector('[data-id="'+id+'"]'); if(b) b.classList.add("hl"); });
+  }
+  function finish(){
+    clearInterval(timer); timer = null;
+    const leaves = [];
+    (function walk(n, code){ if(n.children){ walk(n.children[0], code+"0"); walk(n.children[1], code+"1"); } else { leaves.push({label:n.label, code:code||"0", len:(code||"0").length}); } })(cur[0], "");
+    const avg = leaves.reduce((s,l)=>{ const f=freqs.find(x=>x.label===l.label); return s + (f?f.p:0)*l.len; }, 0);
+    logEl.innerHTML = "✅ 完成！码长：" + leaves.map(l=>l.label+"="+l.len).join("，") + "；平均长度 = <b>" + avg.toFixed(2) + "</b>";
+    play.disabled = true;
+  }
+  function one(){
+    if(cur.length === 1){ finish(); return; }
+    cur.sort((a,b)=>a.p-b.p);
+    const a = cur[0], b = cur[1];
+    draw([a.id,b.id]);
+    logEl.innerHTML = "第 " + (stepIdx+1) + " 步：合并 " + a.label + "(" + a.p.toFixed(2) + ") 与 " + b.label + "(" + b.p.toFixed(2) + ") → " + (a.p+b.p).toFixed(2);
+    stepIdx++;
+    setTimeout(()=>{
+      cur = cur.filter(x=>x!==a && x!==b);
+      cur.push({id:"m"+stepIdx, label:"合", p:a.p+b.p, children:[a,b]});
+      draw();
+      if(cur.length === 1) finish();
+    }, 500);
+  }
+  draw();
+  play.addEventListener("click", ()=>{ if(timer) return; play.disabled = true; timer = setInterval(one, 1400); });
+  reset.addEventListener("click", ()=>{ clearInterval(timer); timer=null; stepIdx=0; cur = base.map(n=>Object.assign({}, n)); play.disabled=false; draw(); logEl.textContent="点“播放”，看每次合并“当前最小的两个”。"; });
+}
+
+/* ============ 动画演示 v2（SVG + 可暂停） ============ */
+function renderDemo(step){
+  const cfg = Object.assign({}, step);
+  const enc = encodeURIComponent(JSON.stringify(cfg));
+  return `<div class="demo2" data-demo2="${enc}">
+    <div class="demo2-title">🎬 ${esc(step.title || "动画演示")}</div>
+    <div class="demo2-stage"></div>
+    <div class="demo2-ctl"></div>
+    <div class="demo2-log"></div>
+  </div>`;
+}
+function initDemos(){
+  document.querySelectorAll("[data-demo2]").forEach(el=>{
+    if(el._init2) return; el._init2 = true;
+    let cfg = {};
+    try{ cfg = JSON.parse(decodeURIComponent(el.dataset.demo2)); }catch(e){}
+    const stage = el.querySelector(".demo2-stage");
+    const ctl = el.querySelector(".demo2-ctl");
+    const log = el.querySelector(".demo2-log");
+    if(cfg.kind === "amdahl") demoAmdahl(stage, ctl, log, cfg);
+    else if(cfg.kind === "cpi") demoCpi(stage, ctl, log, cfg);
+    else if(cfg.kind === "huffman") demoHuffman(stage, ctl, log, cfg);
+  });
+}
+function demoAmdahl(stage, ctl, log, cfg){
+  let fe = cfg.fe != null ? cfg.fe : 0.2;
+  let re = cfg.re != null ? cfg.re : 10;
+  const W = 360, X0 = 58, H = 26;
+  stage.innerHTML = `<svg viewBox="0 0 440 175" class="demo2-svg">
+    <defs>
+      <linearGradient id="d2red" x1="0" x2="1"><stop offset="0" stop-color="#fca5a5"/><stop offset="1" stop-color="#ef4444"/></linearGradient>
+      <linearGradient id="d2blue" x1="0" x2="1"><stop offset="0" stop-color="#bfdbfe"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+    </defs>
+    <text x="0" y="26" font-size="12" fill="#5b6474">改进前</text>
+    <rect x="${X0}" y="12" width="${W}" height="${H}" rx="7" fill="#eef2ff"/>
+    <rect id="a-r1" x="${X0}" y="12" width="${fe*W}" height="${H}" rx="7" fill="url(#d2red)"/>
+    <rect id="a-b1" x="${X0+fe*W}" y="12" width="${(1-fe)*W}" height="${H}" rx="7" fill="url(#d2blue)"/>
+    <text id="a-t1" x="${X0+6}" y="30" font-size="11" fill="#7f1d1d">可改进 ${(fe*100).toFixed(0)}%</text>
+    <text id="a-t1b" x="${X0+fe*W+6}" y="30" font-size="11" fill="#1e3a8a">不可改进 ${((1-fe)*100).toFixed(0)}%</text>
+    <text x="0" y="86" font-size="12" fill="#5b6474">改进后</text>
+    <rect x="${X0}" y="72" width="${W}" height="${H}" rx="7" fill="#eef2ff"/>
+    <rect id="a-r2" x="${X0}" y="72" width="${fe/re*W}" height="${H}" rx="7" fill="url(#d2red)"/>
+    <rect id="a-b2" x="${X0+fe/re*W}" y="72" width="${(1-fe)*W}" height="${H}" rx="7" fill="url(#d2blue)"/>
+    <text id="a-t2" x="${X0+6}" y="90" font-size="11" fill="#7f1d1d">${(fe/re*100).toFixed(1)}%</text>
+    <text id="a-t2b" x="${X0+fe/re*W+6}" y="90" font-size="11" fill="#1e3a8a">不可改进 ${((1-fe)*100).toFixed(0)}%</text>
+    <text id="a-sp" x="${X0}" y="150" font-size="14" fill="#0f172a"></text>
+  </svg>`;
+  ctl.innerHTML = `<div class="demo2-slider">可改进比例 fe <input type="range" min="10" max="90" step="5" value="${fe*100}" id="a-fe"><span id="a-fe-v">${(fe*100).toFixed(0)}%</span></div>
+    <div class="demo2-slider">加快倍数 re <input type="range" min="1" max="10" step="0.5" value="${re}" id="a-re"><span id="a-re-v">${re}x</span></div>
+    <div class="demo2-log" style="margin:0">拖动滑块自己试：re 越大，改进后越短，但不可改进部分永远不动。</div>`;
+  function update(){
+    const after = (1-fe) + fe/re, sp = 1/after;
+    const r1=stage.querySelector("#a-r1"), b1=stage.querySelector("#a-b1"), r2=stage.querySelector("#a-r2"), b2=stage.querySelector("#a-b2");
+    r1.setAttribute("width", fe*W); b1.setAttribute("x", X0+fe*W); b1.setAttribute("width", (1-fe)*W);
+    r2.setAttribute("width", fe/re*W); b2.setAttribute("x", X0+fe/re*W); b2.setAttribute("width", (1-fe)*W);
+    stage.querySelector("#a-t1").textContent = "可改进 "+(fe*100).toFixed(0)+"%";
+    stage.querySelector("#a-t1b").setAttribute("x", X0+fe*W+6); stage.querySelector("#a-t1b").textContent = "不可改进 "+((1-fe)*100).toFixed(0)+"%";
+    stage.querySelector("#a-t2").setAttribute("x", X0+6); stage.querySelector("#a-t2").textContent = (fe/re*100).toFixed(1)+"%";
+    stage.querySelector("#a-t2b").setAttribute("x", X0+fe/re*W+6); stage.querySelector("#a-t2b").textContent = "不可改进 "+((1-fe)*100).toFixed(0)+"%";
+    stage.querySelector("#a-sp").textContent = "Sp = 1 / [(1−fe)+fe/re] = " + sp.toFixed(3);
+    log.innerHTML = `fe=${fe.toFixed(2)}，re=${re}：可改进部分从 ${(fe*100).toFixed(0)}% 缩到 ${(fe/re*100).toFixed(1)}%，不可改进的 ${((1-fe)*100).toFixed(0)}% 不动。<b>Sp ≈ ${sp.toFixed(3)}</b>`;
+  }
+  ctl.querySelector("#a-fe").addEventListener("input", e=>{ fe = Number(e.target.value)/100; ctl.querySelector("#a-fe-v").textContent=(fe*100).toFixed(0)+"%"; update(); });
+  ctl.querySelector("#a-re").addEventListener("input", e=>{ re = Number(e.target.value); ctl.querySelector("#a-re-v").textContent=re+"x"; update(); });
+  update();
+}
+function demoCpi(stage, ctl, log, cfg){
+  const items = cfg.items || [];
+  const cpi = items.reduce((s,it)=>s + it.p*it.cpi, 0);
+  const W = 380, X0 = 30, H = 34;
+  const colors = ["#818cf8","#34d399","#fbbf24","#f87171","#a78bfa"];
+  let html = `<svg viewBox="0 0 440 130" class="demo2-svg"><text x="0" y="18" font-size="12" fill="#5b6474">指令比例 × CPI</text><rect x="${X0}" y="26" width="${W}" height="${H}" rx="8" fill="#eef2ff"/>`;
+  let x = X0;
+  items.forEach((it,i)=>{ const w = it.p*W; html += `<rect x="${x}" y="26" width="${w}" height="${H}" fill="${colors[i%5]}" opacity="0.92"/><text x="${x+5}" y="47" font-size="10.5" fill="#1f2430">${esc(it.label)} ${(it.p*100).toFixed(0)}%×${it.cpi}</text>`; x += w; });
+  html += `<text x="0" y="92" font-size="13" fill="#0f172a">CPI = ${items.map(it=>it.p+"×"+it.cpi).join(" + ")} = ${cpi.toFixed(2)}</text></svg>`;
+  stage.innerHTML = html;
+  ctl.innerHTML = "";
+  log.innerHTML = "把各指令按比例拼成一条：占比大的段越长；CPI 是“占比 × 各自 CPI”的加权和。";
+}
+function demoHuffman(stage, ctl, log, cfg){
+  const freqs = (cfg.freqs || []).map((f,i)=>({id:i,label:f.label||("I"+(i+1)),p:f.p}));
+  let pool = freqs.map(f=>({label:f.label,p:f.p,children:null,step:-1}));
+  const mergeLog = []; let si = 0;
+  while(pool.length > 1){
+    pool.sort((a,b)=>a.p-b.p);
+    const a = pool[0], b = pool[1];
+    const m = {label:"",p:a.p+b.p,children:[a,b],step:si};
+    mergeLog.push({a,b,m}); pool.splice(0,2); pool.push(m); si++;
+  }
+  const root = pool[0];
+  let maxDepth = 0;
+  (function d(n,dep){ maxDepth = Math.max(maxDepth, dep); if(n.children) n.children.forEach(c=>d(c,dep+1)); })(root,0);
+  const gap = 54, y0 = 24, dy = 70;
+  const leafList = [];
+  (function collect(n){ if(!n.children) leafList.push(n); else { collect(n.children[0]); collect(n.children[1]); } })(root);
+  leafList.sort((a,b)=> a.p - b.p || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+  let leafX = 0;
+  leafList.forEach(n=>{ n.x = 40 + leafX*gap; leafX++; n.y = y0 + maxDepth*dy; });
+  (function place(n,dep){ n.dep = dep; if(n.children){ place(n.children[0],dep+1); place(n.children[1],dep+1); n.x = (n.children[0].x + n.children[1].x)/2; n.y = y0 + dep*dy; } })(root,0);
+  const vw = 40 + leafX*gap, vh = y0 + maxDepth*dy + 30;
+  const internals = [];
+  (function w(n){ if(n.children){ internals.push(n); w(n.children[0]); w(n.children[1]); } })(root);
+  internals.sort((a,b)=>a.step-b.step);
+  let svg = `<svg viewBox="0 0 ${vw} ${vh}" class="demo2-svg">`;
+  internals.forEach(n=>{
+    n.children.forEach((c,idx)=>{
+      svg += `<line x1="${n.x}" y1="${n.y}" x2="${c.x}" y2="${c.y}" stroke="#cbd5e1" stroke-width="2" class="huf-hide" data-step="${n.step}"/>`;
+      const mx = (n.x+c.x)/2, my = (n.y+c.y)/2;
+      svg += `<text x="${mx-3}" y="${my-3}" font-size="10" fill="#94a3b8" class="huf-hide" data-step="${n.step}">${idx===0?"0":"1"}</text>`;
+    });
+  });
+  (function leaves(n){ if(!n.children){ svg += `<rect x="${n.x-26}" y="${n.y-13}" width="52" height="26" rx="7" fill="#eef2ff" stroke="#c7d2fe"/><text x="${n.x}" y="${n.y-1}" text-anchor="middle" font-size="10.5" fill="#3730a3" font-weight="700">${n.label}</text><text x="${n.x}" y="${n.y+11}" text-anchor="middle" font-size="9.5" fill="#64748b">${n.p.toFixed(2)}</text>`; } else { leaves(n.children[0]); leaves(n.children[1]); } })(root);
+  internals.forEach(n=>{
+    svg += `<g class="huf-hide" data-step="${n.step}"><circle cx="${n.x}" cy="${n.y}" r="14" fill="#fff" stroke="#818cf8" stroke-width="2"/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" font-size="9.5" fill="#4338ca" font-weight="700">${n.p.toFixed(2)}</text></g>`;
+  });
+  svg += `<text x="0" y="${vh-8}" font-size="10.5" fill="#94a3b8">叶子=指令，圆圈=合并出的节点；边上 0/1 是编码</text></svg>`;
+  stage.innerHTML = svg;
+  ctl.innerHTML = `<button data-act="reset">↺ 重置</button><button data-act="prev">⏮ 上一步</button><button data-act="play">▶ 播放</button><button data-act="next">下一步 ⏭</button><span class="demo2-speed">速度 <button data-speed="0.5">0.5x</button><button data-speed="1" class="on">1x</button><button data-speed="2">2x</button></span>`;
+  let frame = 0, playing = false, timer = null, speed = 1;
+  const total = internals.length;
+  const nm = x => x.label || ("合" + x.p.toFixed(2));
+  function show(k){ stage.querySelectorAll("[data-step]").forEach(el=>{ el.classList.toggle("show", Number(el.dataset.step) < k); }); }
+  function setLog(k){
+    if(k === 0){ log.innerHTML = "起点：只有 7 个叶子（指令），还没有合并。点「下一步」开始。"; return; }
+    const mu = internals[k-1];
+    log.innerHTML = `第 ${k} 步：合并 <b>${nm(mu.children[0])}</b>(${mu.children[0].p.toFixed(2)}) 与 <b>${nm(mu.children[1])}</b>(${mu.children[1].p.toFixed(2)}) → ${mu.p.toFixed(2)}`;
+    if(k === total){
+      const leaves = [];
+      (function walk(n,code){ if(n.children){ walk(n.children[0],code+"0"); walk(n.children[1],code+"1"); } else leaves.push({label:n.label,len:(code||"0").length}); })(root,"");
+      const avg = leaves.reduce((s,l)=>{ const f=freqs.find(x=>x.label===l.label); return s + (f?f.p:0)*l.len; }, 0);
+      log.innerHTML += `　✅ 完成：码长 ${leaves.map(l=>l.label+"="+l.len).join("，")}；平均 = <b>${avg.toFixed(2)}</b>`;
+    }
+  }
+  function setFrame(k){ frame = Math.max(0, Math.min(total,k)); show(frame); setLog(frame); }
+  function pause(){ playing = false; clearInterval(timer); timer = null; ctl.querySelector('[data-act="play"]').textContent = "▶ 播放"; }
+  function play(){ if(playing) return; playing = true; ctl.querySelector('[data-act="play"]').textContent = "⏸ 暂停"; timer = setInterval(()=>{ if(frame >= total){ pause(); return; } setFrame(frame+1); }, 1200/speed); }
+  ctl.querySelector('[data-act="play"]').addEventListener("click", ()=>{ playing ? pause() : play(); });
+  ctl.querySelector('[data-act="prev"]').addEventListener("click", ()=>{ pause(); setFrame(frame-1); });
+  ctl.querySelector('[data-act="next"]').addEventListener("click", ()=>{ pause(); setFrame(frame+1); });
+  ctl.querySelector('[data-act="reset"]').addEventListener("click", ()=>{ pause(); setFrame(0); });
+  ctl.querySelectorAll("[data-speed]").forEach(b=>b.addEventListener("click", ()=>{ speed = Number(b.dataset.speed); ctl.querySelectorAll("[data-speed]").forEach(x=>x.classList.toggle("on", x===b)); if(playing){ pause(); play(); } }));
+  setFrame(0);
+}
+
+/* ============ 通用 ============ */
+function scrollTop(){ window.scrollTo({top:0,behavior:"smooth"}); }
+function bindGo(){
+  document.querySelectorAll("[data-go]").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const go = el.dataset.go;
+      if(go==="mod"){ state.mi=Number(el.dataset.mi); state.li=0; state.step=0; state.tab="lesson"; save(); render(); scrollTop(); }
+      else if(go==="first"){ state.mi=0; state.li=0; state.step=0; state.tab="lesson"; save(); render(); scrollTop(); }
+      else if(go==="resume"){ state.tab = state.done.length>0 ? "lesson" : "home"; save(); render(); scrollTop(); }
+    });
+  });
+}
+
+/* ============ 启动 ============ */
+if(!["home","lesson","practice","quiz","cards"].includes(state.tab)) state.tab="home";
+if(state.tab==="lesson" && (!CURRICULUM[state.mi] || !CURRICULUM[state.mi].lessons[state.li])){ state.tab="home"; }
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===state.tab));
+initQAWidget();
+var ksBtn = document.getElementById("openKsBtn");
+if(ksBtn) ksBtn.addEventListener("click", ()=>{ openKs(""); });
+render();
+</script>
+</body>
+</html>

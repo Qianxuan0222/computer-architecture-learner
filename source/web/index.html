@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机系统结构 · 总学习器</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Microsoft YaHei",system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0}
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:linear-gradient(90deg,#1e1b4b,#312e81);border-bottom:1px solid #3730a3;flex-wrap:wrap}
+  .brand{font-weight:800;font-size:16px;color:#fff;white-space:nowrap}
+  .brand small{font-weight:400;color:#c7d2fe;font-size:12px;margin-left:6px}
+  nav{display:flex;gap:8px;overflow-x:auto;flex:1;padding:2px}
+  nav button{border:1px solid #4f46e5;background:#1e1b4b;color:#c7d2fe;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  nav button:hover{background:#312e81}
+  nav button.on{background:#6366f1;color:#fff;border-color:#818cf8;box-shadow:0 2px 10px rgba(99,102,241,.5)}
+  .ext{color:#a5b4fc;font-size:12px;text-decoration:none;border:1px solid #4f46e5;padding:7px 10px;border-radius:9px;white-space:nowrap}
+  .ext:hover{background:#312e81;color:#fff}
+  main{height:calc(100vh - 58px);background:#f4f6fb}
+  iframe{width:100%;height:100%;border:0;display:block;background:#f4f6fb}
+  .tip{padding:6px 16px;font-size:12px;color:#a5b4fc;background:#111827;border-top:1px solid #1f2937}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">📐 计算机系统结构 · 总学习器<small>选择章节开始</small></div>
+  <nav id="nav">
+    <button data-src="第一章·互动学习器.html" data-name="第一章 基本概念">第一章 · 基本概念</button>
+    <button data-src="第二章·互动学习器.html" data-name="第二章 指令系统">第二章 · 指令系统</button>
+    <button data-src="第三章·互动学习器.html" data-name="第三章 存储系统">第三章 · 存储系统</button>
+    <button data-src="第四章·互动学习器.html" data-name="第四章 流水线">第四章 · 流水线</button>
+    <button data-src="第五章·互动学习器.html" data-name="第五章 并行机">第五章 · 并行机</button>
+  </nav>
+  <a class="ext" id="ext" href="第一章·互动学习器.html" target="_blank">新标签打开 ↗</a>
+</header>
+<main><iframe id="frame" src="第一章·互动学习器.html" title="章节内容"></iframe></main>
+<div class="tip">提示：切换章节不会丢进度；「问 AI」需要先在电脑上启动答疑服务（双击 启动答疑服务.bat）。</div>
+<script>
+(function(){
+  var frame = document.getElementById("frame");
+  var ext = document.getElementById("ext");
+  var btns = Array.prototype.slice.call(document.querySelectorAll("#nav button"));
+  var LAST = "dsh_total_last_chapter";
+  function activate(src, name){
+    btns.forEach(function(b){ b.classList.toggle("on", b.dataset.src === src); });
+    frame.src = src;
+    ext.href = src;
+    document.title = "计算机系统结构 · " + (name || "总学习器");
+    try { localStorage.setItem(LAST, src); } catch(e){}
+  }
+  btns.forEach(function(b){
+    b.addEventListener("click", function(){ activate(b.dataset.src, b.dataset.name); });
+  });
+  var last = null;
+  try { last = localStorage.getItem(LAST); } catch(e){}
+  if (last && btns.some(function(b){ return b.dataset.src === last; })) {
+    var b = btns.filter(function(x){ return x.dataset.src === last; })[0];
+    activate(b.dataset.src, b.dataset.name);
+  } else {
+    activate(btns[0].dataset.src, btns[0].dataset.name);
+  }
+})();
+</script>
+</body>
+</html>

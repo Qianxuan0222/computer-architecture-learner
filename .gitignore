@@ -1,0 +1,16 @@
+# 本地数据
+webview-data/
+*.log
+
+# 构建产物
+*.exe
+*.syso
+
+# 工具链/缓存
+_go/
+_gopath/
+_gocache/
+_gotmp/
+_go.zip
+_electron_zip/
+桌面版/

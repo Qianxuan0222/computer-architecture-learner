@@ -1,0 +1,8 @@
+{
+  "_说明": "把 apiKey 换成本机申请的 Key；本文件只留在这台电脑上，不要发给别人。model 可选 deepseek-v4-pro / deepseek-flash；effort 可选 low / high / max。",
+  "apiKey": "",
+  "baseUrl": "https://api.deepseek.com",
+  "model": "deepseek-v4-pro",
+  "effort": "max",
+  "port": 8765
+}

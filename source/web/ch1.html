@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计算机系统结构 · 第一章 一对一学习器</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1f2430; --muted:#5b6474;
+    --line:#e2e7f0; --brand:#4f46e5; --brand2:#0ea5a4;
+    --blue:#eef2ff; --blue-b:#c7d2fe; --amber:#fff7e6; --amber-b:#fcd34d;
+    --red:#fee2e2; --red-b:#fca5a5; --green:#e8f7ef; --green-b:#86efac;
+    --orange:#fff1e6; --orange-b:#fdba74;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.7;font-size:16px;
+  }
+  header.topbar{
+    position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:16px;padding:10px 22px;flex-wrap:wrap;
+  }
+  .brand{font-weight:700;font-size:16px;letter-spacing:.2px}
+  .brand small{color:var(--muted);font-weight:500;font-size:12px;margin-left:6px}
+  .tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+  .tabs button{
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    padding:7px 13px;border-radius:999px;font-size:13px;cursor:pointer;transition:.15s;
+  }
+  .tabs button:hover{background:#f8faff}
+  .tabs button.active{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  #progressbar{height:3px;background:var(--line);position:relative}
+  #progressbar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .3s}
+
+  .wrap{max-width:1040px;margin:0 auto;padding:22px 18px 60px}
+  .layout{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:start}
+  @media(max-width:820px){.layout{grid-template-columns:1fr}}
+  .sidebar{position:sticky;top:70px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;max-height:calc(100vh - 90px);overflow:auto}
+  .sidebar .mod{margin-bottom:6px}
+  .sidebar .mod>.mtitle{font-size:12px;font-weight:700;color:var(--brand);padding:8px 10px 4px;letter-spacing:.3px}
+  .sidebar .lesson{display:flex;gap:6px;align-items:center;padding:7px 10px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--muted)}
+  .sidebar .lesson:hover{background:#f4f6ff}
+  .sidebar .lesson.active{background:var(--blue);color:var(--brand);font-weight:600}
+  .sidebar .lesson.done::after{content:"✓";margin-left:auto;color:var(--brand2);font-weight:700}
+  .sidebar .lesson .dot{width:6px;height:6px;border-radius:50%;background:var(--line);flex:none}
+  .sidebar .lesson.active .dot{background:var(--brand)}
+
+  .stage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 28px;min-height:420px}
+  .stage-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .crumb{font-size:12px;color:var(--muted)}
+  .badge{font-size:11px;padding:2px 9px;border-radius:999px;font-weight:700}
+  .badge.key{background:var(--red);color:#b91c1c}
+  .badge.calc{background:#fff3d6;color:#b45309}
+  .badge.star{background:var(--blue);color:var(--brand)}
+  h2.ltitle{font-size:22px;margin:4px 0 2px}
+  h3.stitle{font-size:15px;color:var(--brand);margin:18px 0 8px}
+
+  .stepbox{animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card{padding:16px 18px;border-radius:14px;margin:12px 0}
+  .goal{background:linear-gradient(90deg,#eef2ff,#f5f3ff);border:1px solid var(--blue-b)}
+  .concept{background:var(--blue);border:1px solid var(--blue-b)}
+  .analogy{background:var(--amber);border:1px solid var(--amber-b)}
+  .keybox{background:var(--red);border:1px solid var(--red-b)}
+  .tipbox{background:var(--green);border:1px solid var(--green-b)}
+  .mistake{background:var(--orange);border:1px solid var(--orange-b)}
+  .card .lab{font-weight:700;font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .card p{margin:4px 0}
+  .mono{font-family:"Cascadia Code",Consolas,"Courier New",monospace}
+  .formula{background:#0f172a;color:#e2e8f0;padding:14px 18px;border-radius:12px;font-size:15px;margin:10px 0;overflow-x:auto}
+  .formula .hl{color:#fcd34d}
+  table.tt{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+  table.tt th,table.tt td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  table.tt th{background:#f7f9fc;color:var(--muted);font-weight:700}
+  table.tt tr:nth-child(even){background:#fbfcfe}
+  .sub{color:var(--muted);font-size:13px}
+  .hl-red{color:#dc2626;font-weight:700}
+  .hl-blue{color:var(--brand);font-weight:700}
+  .hl-teal{color:var(--brand2);font-weight:700}
+
+  details.example{border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
+  details.example>summary{cursor:pointer;list-style:none;padding:12px 16px;background:#f8faff;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--ink)}
+  details.example>summary::-webkit-details-marker{display:none}
+  details.example>summary::after{content:"展开 ▾";margin-left:auto;color:var(--brand);font-size:12px}
+  details.example[open]>summary::after{content:"收起 ▴"}
+  details.example .body{padding:14px 18px;border-top:1px dashed var(--line)}
+  .stepnum{display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--brand);color:#fff;font-size:12px;font-weight:700;margin-right:8px}
+
+  .check{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0;background:#fbfcff}
+  .check .q{font-weight:600;margin-bottom:10px}
+  .check .opt{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:7px 0;cursor:pointer;background:#fff;transition:.12s}
+  .check .opt:hover{border-color:var(--brand)}
+  .check .opt.correct{background:#e8f7ef;border-color:#22c55e;font-weight:600}
+  .check .opt.wrong{background:var(--red);border-color:#ef4444}
+  .check .explain{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);color:var(--muted);font-size:14px}
+  .check.answered .explain{display:block}
+
+  .navrow{display:flex;align-items:center;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+  .btn{border:none;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:#4338ca}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted)}
+  .btn.ghost:hover{background:#f5f7ff}
+  .btn:disabled{opacity:.4;cursor:default}
+  .dots{display:flex;gap:5px;margin:0 auto}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--line);display:block}
+  .dots i.on{background:var(--brand)}
+
+  /* 首页 */
+  .hero{padding:8px 2px 6px}
+  .hero h1{font-size:26px;margin-bottom:6px}
+  .hero p{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:16px 0}
+  .modcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;transition:.15s}
+  .modcard:hover{border-color:var(--brand);transform:translateY(-2px)}
+  .modcard .ic{font-size:22px}
+  .modcard h4{font-size:15px;margin:6px 0 2px}
+  .modcard .cnt{font-size:12px;color:var(--muted)}
+  .examhint{background:linear-gradient(90deg,#eef2ff,#f0fdfa);border:1px solid var(--blue-b);border-radius:14px;padding:16px 18px;margin:14px 0}
+
+  /* 练题 / 测验 / 卡片 */
+  .center{max-width:760px;margin:0 auto}
+  .pcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px 26px}
+  .pcard h3{font-size:16px;margin-bottom:6px}
+  .pcard .prob{font-size:15px;margin:12px 0;line-height:1.9}
+  .pcard input[type=number]{width:160px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px}
+  .pcard input:focus{outline:none;border-color:var(--brand)}
+  .result{margin:12px 0;padding:12px 14px;border-radius:10px;font-size:14px;display:none}
+  .result.ok{display:block;background:var(--green);border:1px solid var(--green-b)}
+  .result.no{display:block;background:var(--red);border:1px solid var(--red-b)}
+  .steps{margin-top:10px;padding:14px 16px;background:#0f172a;color:#e2e8f0;border-radius:12px;font-size:14px;line-height:1.9;display:none}
+  .steps code{color:#fcd34d;font-family:"Cascadia Code",Consolas,monospace}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  /* flashcards */
+  .flashwrap{max-width:720px;margin:0 auto}
+  .flash{perspective:1200px;height:270px;margin:18px 0}
+  .flash-inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+  .flash.flipped .flash-inner{transform:rotateY(180deg)}
+  .flash-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;padding:28px;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line);background:#fff}
+  .flash-back{transform:rotateY(180deg);background:linear-gradient(135deg,#eef2ff,#f0fdfa)}
+  .flash-face .tag{font-size:12px;color:var(--brand);font-weight:700;margin-bottom:10px;letter-spacing:1px}
+  .flash-face .txt{font-size:18px;line-height:1.6}
+  .flash-hint{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+  .flashctl{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px}
+  .pagenum{font-size:13px;color:var(--muted)}
+
+  .scorebig{font-size:42px;font-weight:800;color:var(--brand)}
+  .kmap{font-size:14px;background:#0f172a;color:#cbd5e1;border-radius:14px;padding:18px 20px;line-height:2;overflow:auto}
+  .kmap b{color:#fcd34d}
+  .kmap .c1{color:#93c5fd}.kmap .c2{color:#86efac}.kmap .c3{color:#fca5a5}
+  /* 答疑 */
+  .qa-wrap{max-width:840px;margin:0 auto}
+  .qa-search{display:flex;gap:10px;margin-top:4px}
+  .qa-search input{flex:1;padding:13px 16px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;font-family:inherit}
+  .qa-search input:focus{outline:none;border-color:var(--brand)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer;color:var(--muted);transition:.12s}
+  .chip:hover{border-color:var(--brand);color:var(--brand)}
+  .qa-result{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0;background:#fff}
+  .qa-q{font-weight:700;margin-bottom:8px;font-size:15px}
+  .qa-a{font-size:15px;line-height:1.9}
+  .qa-a b{color:var(--brand);font-weight:700}
+  .qa-foot{margin-top:10px}
+  .qa-foot a{color:var(--brand);font-size:13px;cursor:pointer;font-weight:600}
+  .qa-none{text-align:center;color:var(--muted);padding:26px 0;line-height:2}
+
+  /* 悬浮 AI 答疑窗 */
+  .qa-fab{position:fixed;right:22px;bottom:22px;z-index:1000;display:flex;align-items:center;gap:8px;height:56px;padding:0 20px 0 16px;border-radius:999px;background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 10px 28px rgba(79,70,229,.42);user-select:none;transition:transform .15s,box-shadow .15s}
+  .qa-fab:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 14px 34px rgba(79,70,229,.5)}
+  .qa-fab-ico{font-size:22px;line-height:1}
+  .qa-panel{position:fixed;right:22px;bottom:92px;z-index:1001;width:390px;max-width:calc(100vw - 24px);height:min(620px,78vh);background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 28px 70px rgba(15,23,42,.32);display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none;transform:translateY(18px) scale(.98);transition:opacity .22s,transform .22s}
+  .qa-panel.open{opacity:1;pointer-events:auto;transform:none}
+  .qa-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff}
+  .qa-head-t{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+  .qa-dot{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.28)}
+  .qa-head-btns button{border:none;background:rgba(255,255,255,.18);color:#fff;width:30px;height:30px;border-radius:9px;font-size:15px;cursor:pointer;margin-left:6px;transition:.12s}
+  .qa-head-btns button:hover{background:rgba(255,255,255,.32)}
+  .qa-msgs{flex:1;overflow-y:auto;padding:14px;background:#f6f8fc;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+  .msg{display:flex;flex-direction:column;max-width:86%}
+  .msg .who{font-size:11px;color:var(--muted);margin:0 4px 3px}
+  .msg.user{align-self:flex-end;align-items:flex-end}
+  .msg.ai{align-self:flex-start}
+  .msg .bubble{padding:10px 13px;border-radius:15px;font-size:14px;line-height:1.75;word-break:break-word}
+  .msg.user .bubble{background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff;border-bottom-right-radius:4px}
+  .msg.ai .bubble{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px;box-shadow:0 2px 6px rgba(15,23,42,.05)}
+  .msg.ai .bubble b{color:var(--brand)}
+  .msg.ai .bubble code{background:#eef2ff;color:#4338ca;padding:1px 5px;border-radius:5px;font-size:13px}
+  .msg .qa-foot{margin-top:8px}
+  .msg .qa-foot a{color:var(--brand);font-size:13px;font-weight:600;cursor:pointer}
+  .typing .bubble{display:flex;gap:5px;align-items:center;padding:14px 16px}
+  .tdot{width:7px;height:7px;border-radius:50%;background:#c7d2fe;animation:td 1.2s infinite}
+  .tdot:nth-child(2){animation-delay:.2s}.tdot:nth-child(3){animation-delay:.4s}
+  @keyframes td{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+  .qa-inputbar{padding:10px 12px;border-top:1px solid var(--line);background:#fff;display:flex;flex-direction:column;gap:8px}
+  .qa-inputbar textarea{width:100%;resize:none;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;font-family:inherit;font-size:14px;line-height:1.6;max-height:110px;background:#fbfcff}
+  .qa-inputbar textarea:focus{outline:none;border-color:var(--brand);background:#fff}
+  .qa-btns{display:flex;justify-content:space-between;gap:8px}
+  .qa-mini{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .qa-mini:hover{border-color:var(--brand);color:var(--brand)}
+  .qa-send{border:none;background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff;border-radius:10px;padding:8px 18px;font-size:14px;font-weight:700;cursor:pointer;transition:.12s}
+  .qa-send:hover{filter:brightness(1.08)}
+  .qa-status{font-size:11px;color:var(--muted);padding:0 14px 9px;background:#fff}
+  .qa-head{cursor:move}
+  .qa-resizer{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;z-index:5;background:linear-gradient(135deg,transparent 50%,rgba(79,70,229,.38) 50%);border-bottom-right-radius:20px}
+  @media(max-width:560px){
+    .qa-fab{right:14px;bottom:14px}
+    .qa-panel{right:0;left:0;bottom:0;width:100%;max-width:100%;height:86vh;border-radius:20px 20px 0 0}
+    .qa-head{cursor:default}
+    .qa-resizer{display:none}
+  }
+
+  /* 知识补充（右侧抽屉） */
+  .topks{margin-left:8px;border:1px solid var(--line);background:#fff;color:var(--brand);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s}
+  .topks:hover{background:#eef2ff;border-color:var(--brand)}
+  .ks-backdrop2{position:fixed;inset:0;z-index:1080;background:rgba(15,23,42,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+  .ks-backdrop2.open{opacity:1;pointer-events:auto}
+  .ks-drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100vw);background:#fff;z-index:1081;box-shadow:-18px 0 60px rgba(15,23,42,.28);transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+  .ks-drawer.open{transform:none}
+  .ks-dhead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(135deg,#4f46e5,#0ea5a4);color:#fff}
+  .ks-dhead .t{font-weight:700;font-size:16px}
+  .ks-dhead .x{border:none;background:rgba(255,255,255,.18);color:#fff;width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:15px}
+  .ks-tabb{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fbfcff}
+  .ks-tabb button{flex:1;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:10px;padding:8px;font-size:13px;font-weight:600;cursor:pointer}
+  .ks-tabb button.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .ks-dbody{flex:1;overflow:auto;padding:14px 16px;background:#fff}
+  .ks-search{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;margin-bottom:10px;background:#fbfcff;font-family:inherit}
+  .ks-search:focus{outline:none;border-color:var(--brand)}
+  .ks-group{font-size:12px;font-weight:700;color:var(--brand);margin:14px 0 6px;letter-spacing:.3px}
+  .ks-entry{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#fff;overflow:hidden}
+  .ks-entry summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:600;list-style:none;display:flex;align-items:center;gap:6px}
+  .ks-entry summary::-webkit-details-marker{display:none}
+  .ks-entry summary::after{content:"▾";margin-left:auto;color:var(--muted);font-size:12px}
+  .ks-entry[open] summary::after{content:"▴"}
+  .ks-entry .ans{padding:0 12px 10px;font-size:13px;line-height:1.8;color:#334155}
+  .ks-entry .ans b{color:var(--brand)}
+  .ks-go{display:inline-block;margin-top:8px;color:var(--brand);font-weight:600;cursor:pointer;font-size:12px}
+  .ks-none{color:var(--muted);font-size:13px;padding:10px 0}
+  .ks-note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fbfcff}
+  .ks-note .nt{width:100%;border:none;background:transparent;font-weight:700;font-size:14px;color:var(--ink);font-family:inherit;padding:2px 0;margin-bottom:4px}
+  .ks-note .nt:focus{outline:none}
+  .ks-note .nc{width:100%;min-height:64px;border:none;background:transparent;font-size:13px;line-height:1.7;font-family:inherit;color:#334155;resize:vertical}
+  .ks-note .nc:focus{outline:none}
+  .ks-note .meta{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+  .ks-note .del{color:#dc2626;cursor:pointer;font-size:12px}
+  .ks-addnote{width:100%;border:1px dashed var(--brand);background:#eef2ff;color:var(--brand);border-radius:12px;padding:10px;font-weight:600;cursor:pointer;margin-top:8px;font-size:13px}
+  .msg-ks{margin:6px 0 0 4px;align-self:flex-start;border:1px solid var(--line);background:#fff;color:var(--brand);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;cursor:pointer}
+  .msg-ks:hover{background:#eef2ff}
+  @media(max-width:560px){ .ks-drawer{width:100vw} }
+  /* 演示动画 */
+  .demo{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;background:#fbfcff}
+  .demo-title{font-weight:700;font-size:13px;color:var(--brand);margin-bottom:10px}
+  .demo-stage{position:relative}
+  .demo-row{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .demo-lb{width:56px;font-size:12px;color:var(--muted);flex:none}
+  .demo-track{flex:1;display:flex;height:24px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:#fff}
+  .demo-seg{display:flex;align-items:center;justify-content:center;font-size:11px;white-space:nowrap;overflow:hidden;transition:width .5s}
+  .demo-bar{height:20px;border-radius:6px;color:#1f2430;font-size:11px;padding:0 6px;display:flex;align-items:center;background:#c7d2fe;transition:width .4s,background .3s}
+  .demo-bar.hl{background:#fcd34d;box-shadow:0 0 0 2px #f59e0b inset}
+  .demo-log{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7;min-height:18px}
+  .demo-ctl{display:flex;gap:8px;margin-top:10px}
+  .demo-ctl button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--brand);cursor:pointer}
+  .demo-ctl button:hover{background:#eef2ff}
+  .demo-ctl button:disabled{opacity:.4;cursor:default}
+  /* 演示动画 v2 */
+  .demo2{border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0;background:linear-gradient(180deg,#fbfcff,#f6f7ff)}
+  .demo2-title{font-weight:800;font-size:14px;color:var(--brand);margin-bottom:10px}
+  .demo2-stage{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+  .demo2-svg{width:100%;height:auto;display:block}
+  .demo2-ctl{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .demo2-ctl button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;color:var(--brand);cursor:pointer;transition:.15s}
+  .demo2-ctl button:hover{background:#eef2ff}
+  .demo2-ctl button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .demo2-ctl button:disabled{opacity:.35;cursor:default}
+  .demo2-log{font-size:12.5px;color:#475569;margin-top:10px;line-height:1.7;min-height:20px}
+  .demo2-slider{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:8px 0}
+  .demo2-slider input[type=range]{flex:1;accent-color:var(--brand)}
+  .demo2-speed{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--muted)}
+  .huf-hide{opacity:0;transition:opacity .45s ease}
+  .huf-hide.show{opacity:1}
+
+  .msg-note{margin:4px 0 0 8px;border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+  .msg-note:disabled{opacity:.6;cursor:default}
+  .note-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .note-card{border:1px solid #e5e9f2;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
+  .note-top{display:flex;justify-content:space-between;font-size:12px;color:#64748b}
+  .note-tag{background:#eef2ff;color:#4338ca;border-radius:999px;padding:1px 8px;font-weight:700;margin-right:6px}
+  .note-title{font-weight:800;color:#1f2430;margin:6px 0 4px;font-size:14px}
+  .note-preview{font-size:12.5px;color:#475569;line-height:1.6;max-height:42px;overflow:hidden}
+  .note-acts{display:flex;gap:8px;margin-top:8px}
+  .note-acts button{border:1px solid #c7d2fe;background:#f8faff;color:#4338ca;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+  .note-modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:1200;display:none;align-items:center;justify-content:center;padding:12px}
+  .note-modal.open{display:flex}
+  .nm-box{width:min(960px,96vw);height:min(88vh,860px);background:#fff;border-radius:16px;display:flex;flex-direction:column;padding:14px 16px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+  .nm-head{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#1f2430}
+  .nm-hbtns button{border:0;background:#eef2ff;border-radius:8px;padding:6px 10px;cursor:pointer}
+  .nm-title{width:100%;font-size:18px;font-weight:800;border:1px solid #e5e9f2;border-radius:10px;padding:8px 10px;margin:8px 0 6px}
+  .nm-meta{font-size:12px;color:#64748b;margin-bottom:6px}
+  .nm-qa{max-height:120px;overflow:auto;font-size:12.5px;color:#475569;background:#f8fafc;border:1px dashed #e5e9f2;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+  .nm-qa .nm-q{margin-bottom:6px}
+  .nm-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .nm-tools button{border:1px solid #e5e9f2;border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer}
+  .nm-editor{flex:1;border:1px solid #e5e9f2;border-radius:12px;padding:12px 14px;font-size:15.5px;line-height:1.9;overflow:auto;outline:none;background:#fff}
+  .nm-editor:focus{border-color:#818cf8;box-shadow:0 0 0 3px #e0e7ff}
+  .nm-quote{background:#f1f5f9;border-left:3px solid #818cf8;padding:8px 10px;border-radius:6px;margin:8px 0;color:#475569;font-size:14px}
+  .nm-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+  .nm-save{background:#4f46e5;color:#fff;border:0;border-radius:9px;padding:8px 18px;font-weight:700;cursor:pointer}
+  .nm-del{background:#fff;color:#b91c1c;border:1px solid #fecaca;border-radius:9px;padding:8px 14px;cursor:pointer}
+  .nm-foot button:not(.nm-save):not(.nm-del){background:#f1f5f9;border:0;border-radius:9px;padding:8px 14px;cursor:pointer}
+  @media(max-width:560px){.nm-box{width:100vw;height:100vh;border-radius:0}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">📐 计算机系统结构 · 第一章 <small>一对一学习器</small></div>
+  <div class="tabs">
+    <button data-tab="home" class="active">🏠 学习路径</button>
+    <button data-tab="lesson">📖 讲解</button>
+    <button data-tab="practice">🧮 练题</button>
+    <button data-tab="quiz">✅ 测验</button>
+    <button data-tab="cards">🃏 速记卡</button>
+  </div>
+  <button id="openKsBtn" class="topks">📚 知识补充</button>
+</header>
+<div id="progressbar"><i></i></div>
+<div class="wrap"><div id="app"></div></div>
+
+<script>
+"use strict";
+/* ============ 教学数据 ============ */
+const CURRICULUM = [{"id":"m1","icon":"🖥️","title":"现代计算机系统","lessons":[{"title":"计算机的“五代”发展","badge":"概念","stars":0,"steps":[{"t":"goal","html":"学完你能：说出计算机发展分了哪 <b>五代</b>、每代用什么器件、以及几个必须记住的“<b>第一</b>”。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 一句话看懂</div>\n        <p>计算机发展，本质是<strong>零件越做越小、做得越多</b>的过程。按“用什么器件”分成五代：</p>\n        <table class=\"tt\"><tr><th>代</th><th>时间</th><th>关键器件</th></tr>\n        <tr><td>第一代</td><td>1945~1954</td><td>电子管 + 继电器</td></tr>\n        <tr><td>第二代</td><td>1955~1964</td><td>晶体管 + 磁芯存储器</td></tr>\n        <tr><td>第三代</td><td>1965~1974</td><td>中小规模集成电路</td></tr>\n        <tr><td>第四代</td><td>1975~1990</td><td>LSI/VLSI + 半导体存储器</td></tr>\n        <tr><td>第五代</td><td>1991~至今</td><td>ULSI/GSI 超大规模集成电路</td></tr></table></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🍜 打个比方</div><p>像手机从“砖头大哥大”到“智能手机”：<b>电子管→晶体管→集成电路→大规模→超大规模</b>，就是“把原来一个房间大的电路，缩到指甲盖大”。</p></div>\n        <div class=\"card tipbox\"><div class=\"lab\">🎯 记忆口诀</div><p><b>“电→晶→集→大→超”</b>：电子管、晶体管、集成电路、大规模、超大规模。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 必记的历史节点（常考填空/选择）</div>\n        <p>• <b>ENIAC</b>：<b>1946 年 2 月 14 日</b>，美国宾夕法尼亚大学与陆军联合研制，发明者 <b>埃克特</b> 和 <b>莫克利</b> —— 世界第一台电子管计算机。</p>\n        <p>• <b>1947 年</b>：晶体管诞生。</p>\n        <p>• <b>1955 年</b>：贝尔实验室用 <b>800 只晶体管</b> 造出第一台晶体管计算机 <b>TRADIC</b>。</p>\n        <p>• <b>1958.9.12</b>：<b>杰克·基尔比</b>（Jack Kilby）完成集成电路设计；<b>1959.7.30</b>：<b>罗伯特·诺伊斯</b> 制出新型集成电路（后来创办 <b>Intel</b>）。</p>\n        <p>• <b>1975 年</b>：MITS 推出第一台微型机 <b>Altair 8800</b>；<b>1981 年</b>：IBM 推出第一台 PC <b>IBM PC</b>（主频 <b>4.77MHz</b>，Intel 8088，MS-DOS）。</p></div>"},{"t":"check","q":"世界上第一台电子管计算机 ENIAC 是哪一年诞生的？","opts":["1945 年","1946 年","1947 年","1958 年"],"ans":1,"exp":"ENIAC 于 1946 年 2 月 14 日诞生，由宾夕法尼亚大学与陆军联合研制，埃克特和莫克利发明。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div>\n        <p>1. 五代：电子管→晶体管→集成电路→LSI/VLSI→ULSI/GSI。</p>\n        <p>2. ENIAC（1946，宾大+陆军，埃克特+莫克利）= 第一台电子计算机。</p>\n        <p>3. 第一台晶体管计算机 TRADIC（1955，800 只晶体管）；第一台 PC = IBM PC（1981）。</p></div>"}]},{"title":"现代计算机系统的构成","badge":"概念","stars":0,"steps":[{"t":"goal","html":"学完你能：说出计算机系统由 <b>硬件 + 软件</b> 构成，以及“从计算问题到硬件”的大致路径。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 构成</div>\n        <p>现代计算机系统 = <b>硬件结构</b> + <b>软件</b>（应用软件、操作系统等）。</p>\n        <p>从“人想解决的问题”出发，大致路径是：<br>\n        <b>计算问题 → 算法与数据结构 → 高级语言 → 程序设计/编译/加载 → 硬件结构</b>。</p></div>\n        <div class=\"card analogy\"><div class=\"lab\">🏠 打个比方</div><p>像盖一栋楼：<b>最上层</b>是“住户想要什么户型”（应用需求），<b>中间</b>是“设计图纸+施工”（编译/加载），<b>最下层</b>是“钢筋水泥地基”（硬件结构）。一层托着一层。</p></div>"},{"t":"content","html":"<div class=\"card tipbox\"><div class=\"lab\">🎯 考点提示</div><p>这部分多为<b>选择题/填空</b>，记“<b>硬件 + 软件</b>”两大部分，以及“<b>应用软件</b>（上层）与 <b>操作系统</b>（连接层）”的层次关系即可。</p></div>"},{"t":"check","q":"现代计算机系统由哪两大部分构成？","opts":["运算器和控制器","硬件和软件","存储器和输入输出","CPU 和内存"],"ans":1,"exp":"现代计算机系统 = 硬件结构 + 软件（应用软件、操作系统等）。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>构成 = 硬件 + 软件；上层应用、中间编译/操作系统、下层硬件，层层衔接。</p></div>"}]},{"title":"计算机系统的层次结构（7 层）","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：默写出 <b>0~6 级</b> 层次、说出哪几层是<b>物理机</b>、哪几层是<b>虚拟机</b>、软硬件界面在哪，以及“翻译”和“解释”的区别。这是本章第一个必考硬骨头。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 7 层结构（从下往上）</div>\n        <table class=\"tt\"><tr><th>级别</th><th>名称</th><th>归类</th></tr>\n        <tr><td>0 级</td><td>电子线路</td><td rowspan=\"3\">物理机（硬件+固件，是“真”机器）</td></tr>\n        <tr><td>1 级</td><td>微程序机器级</td></tr>\n        <tr><td>2 级</td><td>传统机器级</td></tr>\n        <tr><td>3 级</td><td>操作系统级</td><td rowspan=\"4\">虚拟机（用软件“造”出来的机器）</td></tr>\n        <tr><td>4 级</td><td>汇编语言级</td></tr>\n        <tr><td>5 级</td><td>高级语言级</td></tr>\n        <tr><td>6 级</td><td>应用语言级</td></tr></table>\n        <p style=\"margin-top:10px\">⚠️ <b>软硬件界面</b>在 <b>2 级与 3 级之间</b>——分界线南北最关键。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 必背结论</div>\n        <p>1. <b>0~2 级 = 物理机</b>；<b>3~6 级 = 虚拟机</b>。</p>\n        <p>2. <b>软硬件界面</b>在 2 级和 3 级之间。</p>\n        <p>3. <b>“翻译”</b>：把程序整个换成下一层的语言，产生新程序。<br>\n           <b>6→5</b> 翻译（应用程序包）、<b>5→4</b> 翻译（<b>编译程序</b>）、<b>4→3</b> 翻译（<b>汇编程序</b>）。</p>\n        <p>4. <b>“解释”</b>：边翻译边执行，不产生下层程序。<b>2→1 是“解释”</b>——传统机器级由微程序机器级解释执行。</p>\n        <p>5. 3 级（操作系统级）是控制管理所有资源的“管理与控制程序”。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🎬 打个比方</div><p>把层次想成“<b>翻译接力</b>”：你写的<b>应用/高级语言</b>（6、5）先被“编译”成<b>汇编</b>（4），再被“汇编程序”翻成<b>机器指令</b>（3、2），最后由<b>微程序</b>“解释”成电信号（1、0）驱动电路。你永远看不到下面在干啥——这就是后面要讲的“透明性”。</p></div>"},{"t":"content","html":"<div class=\"card mistake\"><div class=\"lab\">❌ 最容易错：翻译 vs 解释</div>\n        <p><b>翻译</b> = 一步把整个程序换成下一层的语言，<b>产生新程序</b>；<b>解释</b> = 边解释边执行，<b>不产生新程序</b>。</p>\n        <p>记忆：<b>2→1 用“解释”</b>；<b>5→4、4→3 用“翻译”</b>（编译程序、汇编程序）。</p></div>"},{"t":"check","q":"计算机层次结构中，“软硬件界面”位于哪两级之间？","opts":["0 级与 1 级之间","1 级与 2 级之间","2 级与 3 级之间","3 级与 4 级之间"],"ans":2,"exp":"0~2 级是物理机，3~6 级是虚拟机，分界在 2 级和 3 级之间。"},{"t":"check","q":"“传统机器级”是由下一级（微程序机器级）怎样执行的？","opts":["翻译","解释","编译","汇编"],"ans":1,"exp":"2→1 是“解释”——边翻译边执行，不产生下层新程序。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结（背下来）</div>\n        <p>0 电子线路 · 1 微程序机器 · 2 传统机器 ‖ 3 操作系统 · 4 汇编语言 · 5 高级语言 · 6 应用语言。</p>\n        <p>0~2 <b>物理机</b>，3~6 <b>虚拟机</b>；界面在 <b>2~3 之间</b>；6→5、5→4、4→3 <b>翻译</b>，<b>2→1 解释</b>。</p></div>"}]}]},{"id":"m2","icon":"🧭","title":"计算机系统结构","lessons":[{"title":"什么是“计算机系统结构”","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：用自己的话解释“计算机系统结构”，并说出它是“从谁的角度”看到“什么属性”。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 教材定义（背这句）</div>\n        <p><b>计算机系统结构</b>：指 <b>机器语言程序的设计者</b> 或 <b>编译程序设计者</b> 所看到的计算机系统的 <b>概念性结构</b> 与 <b>功能特性</b>。</p>\n        <div class=\"formula\" style=\"background:#eef2ff;color:#1f2430\">= 计算机的 <span class=\"hl-blue\">“外特性”</span>（对外呈现给程序员的属性）</div></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">📱 打个比方（买手机）</div><p>你买手机看的是“<b>屏幕多大、几个摄像头、支不支持 5G、能不能双卡</b>”——这些<b>看得见、能用的功能</b>，就是手机的“<b>系统结构</b>”。至于主板走线怎么焊、芯片怎么排，那是“组成/实现”（下一课）。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 抓两个关键词</div>\n        <p>1. <b>看的人</b>：写<b>机器语言程序</b> / 写<b>编译程序</b>的人（不是普通写 Python 的人）。</p>\n        <p>2. <b>看到的东西</b>：<b>概念性结构 + 功能特性</b>（“长什么样、能做哪些事”）。</p>\n        <p>3. 一句话：<b>系统结构 = 程序员眼里的“这台机器能干什么”。</b></p></div>"},{"t":"content","html":"<div class=\"card tipbox\"><div class=\"lab\">🎯 考点提示</div><p>名词解释/简答常直接考“<b>计算机系统结构是什么</b>”。答题要点：<b>谁看（机器语言/编译程序设计者）+ 看到什么（概念性结构、功能特性）+ 外特性</b>三要素写全，就能拿满分。</p></div>"},{"t":"check","q":"计算机系统结构，是“谁”看到的属性？","opts":["应用程序员","机器语言程序的设计者或编译程序设计者","普通用户","硬件电路设计者"],"ans":1,"exp":"定义强调“机器语言程序的设计者或编译程序设计者所看到的……概念性结构与功能特性”。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>系统结构 = 机器语言/编译程序员看到的<b>概念性结构 + 功能特性</b> = 机器的<b>外特性</b>。</p></div>"}]},{"title":"透明性（Transparency）","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：用“本来有差异、但看起来像不存在”准确解释透明性，并会举例子。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 定义（背这句）</div><p><b>透明性</b>：一种本来存在、有差异的事物和属性，从某种角度看又好像<b>不存在</b>的现象。</p><p>例：高级程序员看不到各种不同类型机器的差异性，就是透明性的明显例证。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🚗 打个比方（开车）</div><p>你开车时，<b>发动机怎么点火、变速箱怎么换挡，对你都是“透明”的</b>——你只管踩油门、打方向。底下再复杂，你也感知不到、也不影响你开。</p></div>"},{"t":"content","html":"<div class=\"card mistake\"><div class=\"lab\">❌ 易错点</div><p><b>透明 ≠ 没有！</b>透明是“<b>本来有差异，但从某个角度看，差异对你不可见、不影响你</b>”。</p><p>答名词解释务必写出“<b>本来存在差异</b>”这半句，只写“看不见”会丢分。</p></div>"},{"t":"check","q":"“透明性”中“透明”的正确含义是？","opts":["真的不存在","本来有差异，但从某角度看好像不存在","越薄越好","不可见即为没有"],"ans":1,"exp":"透明性是“本来存在、有差异，从某角度看又好像不存在”，不是真的没有。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>透明 = 本来有差异，从某角度看像不存在；例：高级程序员看不到机器差异。</p></div>"}]},{"title":"系统结构 vs 组成 vs 实现（辨析）","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：一句话分清楚“系统结构 / 组成 / 实现”，并会用“指令系统 / 乘法指令 / 主存”举例。这是必考辨析题。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 三个概念</div>\n        <table class=\"tt\"><tr><th>概念</th><th>定义</th><th>大白话</th></tr>\n        <tr><td><b>系统结构</b></td><td>机器语言级程序员了解的属性 = <b>外特性</b></td><td>“能对外做什么”</td></tr>\n        <tr><td><b>组成</b></td><td>系统结构的<b>逻辑实现</b></td><td>“用哪些部件、怎么搭起来”</td></tr>\n        <tr><td><b>实现</b></td><td>组成的<b>物理实现</b></td><td>“具体用什么器件、怎么造”</td></tr></table></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 一句话记法</div>\n        <p><b>结构管“是什么”，组成管“怎么搭”，实现管“怎么造”。</b></p>\n        <p>例子（PPT 第 22 页用到的 3 个）：</p>\n        <p>• <b>指令系统</b>：结构决定“有没有乘法指令、指令什么格式”；组成决定“乘法用什么电路实现”；实现决定“用什么芯片、什么工艺造”。</p>\n        <p>• <b>乘法指令</b>：结构上“要一条乘法指令”；组成上“用移位加还是一排加法器”；实现上“用哪家 IC”。</p>\n        <p>• <b>主存系统</b>：结构上“主存多大、怎么寻址”；组成上“几体交叉、什么缓冲”；实现上“用几 ns 的 SRAM/DRAM”。</p></div>"},{"t":"content","html":"<div class=\"card tipbox\"><div class=\"lab\">🎯 考点提示</div><p>简答题常问“<b>计算机系统结构、组成、实现有何区别与联系</b>”。答题模板：三者是三个层次——结构（外特性）、组成（逻辑实现）、实现（物理实现）；同一<b>结构</b>可有不同<b>组成</b>（怎么搭），同一<b>组成</b>可有不同<b>实现</b>（用什么造）。</p></div>"},{"t":"check","q":"“同一款车，可以有不同的发动机布局和不同的零件供应商”，这里“发动机布局”和“零件供应商”分别对应？","opts":["组成 和 实现","结构 和 组成","实现 和 结构","组成 和 结构"],"ans":0,"exp":"布局 = 怎么搭（逻辑实现 = 组成）；零件供应商 = 用什么造（物理实现 = 实现）。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>结构=外特性（是什么）· 组成=逻辑实现（怎么搭）· 实现=物理实现（怎么造）。</p></div>"}]},{"title":"弗林（Flynn）分类法","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出 Flynn 的四个缩写（SISD/SIMD/MISD/MIMD）及代表机器，分清 SIMD 与 MIMD。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 先懂三个词</div>\n        <p>• <b>指令流</b>：指令的传送序列（“要执行的一串命令”）。</p>\n        <p>• <b>数据流</b>：数据传送、加工的序列（“要处理的一批数据”）。</p>\n        <p>• <b>多倍性</b>：系统性能瓶颈部件上<b>同一执行阶段</b>的指令或数据的<b>最大可能个数</b>。</p>\n        <p style=\"margin-top:8px\">按“指令流 / 数据流”的 <b>单 / 多</b> 组合 → 四类。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ Flynn 四类（背表格）</div>\n        <table class=\"tt\"><tr><th>类型</th><th>含义</th><th>典型机器</th></tr>\n        <tr><td><b>SISD</b> 单指令流单数据流</td><td>一条指令处理一个数据（传统顺序处理机）</td><td>PDP-11、IBM-360/370、PC 8086、Z-80</td></tr>\n        <tr><td><b>SIMD</b> 单指令流多数据流</td><td>同一条指令同时处理多个数据</td><td>ILLIAC Ⅳ（64 个单元）、阵列/并行处理机</td></tr>\n        <tr><td><b>MISD</b> 多指令流单数据流</td><td>多条指令处理同一个数据（理论型，少见）</td><td>RISC 机、向量机（教材所列）</td></tr>\n        <tr><td><b>MIMD</b> 多指令流多数据流</td><td>多条指令处理多个数据（真并行）</td><td>IBM 3081/3084、Univac 1100/80、Cray-2</td></tr></table></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🎬 打个比方</div>\n        <p><b>SISD</b>：一个人一条命令做一件事（排队打饭）。</p>\n        <p><b>SIMD</b>：广播体操——<b>一个口令，所有人同时做一个动作</b>（一条指令打一片数据）。</p>\n        <p><b>MIMD</b>：很多人<b>各自干自己的活</b>（多核/多机，各做各的）。</p>\n        <p><b>MISD</b>：好几个人围着<b>同一件事</b>做（基本是理论，很少见）。</p></div>"},{"t":"content","html":"<div class=\"card mistake\"><div class=\"lab\">❌ 易错：SIMD 和 MIMD 别搞反</div><p><b>SIMD</b> = <b>一条</b>指令、<b>多个</b>数据同时处理（GPU、阵列机）。<b>MIMD</b> = <b>多条</b>指令各干各的（多核、多处理机）。</p></div>"},{"t":"check","q":"ILLIAC Ⅳ（64 个单元）属于 Flynn 分类中的哪一类？","opts":["SISD","SIMD","MISD","MIMD"],"ans":1,"exp":"单指令流、多数据流（SIMD），阵列/并行处理机。"},{"t":"check","q":"多处理机系统（如多核、Cray-2）属于哪一类？","opts":["SISD","SIMD","MISD","MIMD"],"ans":3,"exp":"MIMD：多指令流、多数据流。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>SISD（PDP-11/8086）、SIMD（ILLIAC-Ⅳ）、MISD（RISC/向量机）、MIMD（多处理机/Cray-2）。</p></div>"}]},{"title":"冯氏分类法与汉德勒分类法","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出冯氏分类的参数 n、m 与四类缩写，以及汉德勒三元组 (k,d,w) 的含义。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 冯氏分类法（1972，冯泽云）</div>\n        <p>按 <b>最大并行度</b> 分类。<b>最大并行度 = 计算机单位时间内能够处理的最大二进制位数。</b></p>\n        <p>两个参数：<b>n</b> = 一个字中同时处理的二进制位数（字内并行）；<b>m</b> = 一个位片/功能部件中能同时处理的字数（字间并行）。</p>\n        <table class=\"tt\"><tr><th>缩写</th><th>名称</th><th>条件</th><th>别称</th></tr>\n        <tr><td>WSBS</td><td>字串位串</td><td>n=1, m=1</td><td>串行处理</td></tr>\n        <tr><td>WSBP</td><td>字串位并</td><td>n&gt;1, m=1</td><td>字片处理</td></tr>\n        <tr><td>WPBS</td><td>字并位串</td><td>n=1, m&gt;1</td><td>位片处理</td></tr>\n        <tr><td>WPBP</td><td>字并位并</td><td>n&gt;1, m&gt;1</td><td>全并行</td></tr></table>\n        <p class=\"sub\">W=字 Word，B=位 Bit，S=串 Serial，P=并 Parallel；“串”=1 个，“并”=&gt;1 个。</p></div>"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 汉德勒分类法（1977，德国）</div>\n        <p>按“硬件结构的<b>并行级 + 流水线程度</b>”分类，用三元组：</p>\n        <div class=\"formula\">t(系统) = (k, d, w)</div>\n        <p><b>k</b> = 程序控制部件的个数；<b>d</b> = 算术逻辑运算部件（ALU）/处理部件的个数；<b>w</b> = 基本逻辑线路的套数（≈ 位宽）。</p>\n        <p>课本例：<b>t(Cray-1) = (1, 12×8, 64)</b>；<b>t(ILLIAC-Ⅳ) = (1, 64, 64)</b>。</p></div>"},{"t":"content","html":"<div class=\"card tipbox\"><div class=\"lab\">🎯 三种分类法怎么区分（常考简答）</div>\n        <p>• <b>Flynn</b>：看“指令流 × 数据流”单/多 → SISD/SIMD/MISD/MIMD。</p>\n        <p>• <b>冯氏</b>：看“<b>最大并行度</b>”，用 n、m → WSBS/WSBP/WPBS/WPBP。</p>\n        <p>• <b>汉德勒</b>：看“并行级 + 流水线” → 三元组 (k, d, w)。</p></div>"},{"t":"check","q":"冯氏分类法中，n 表示什么？","opts":["一个字中同时处理的二进制位数","同时处理的字数","控制部件个数","位宽"],"ans":0,"exp":"n = 字内并行度（一个字里同时处理多少位）；m = 字间并行度（同时处理多少字）。"},{"t":"check","q":"汉德勒三元组 t(Cray-1) = (1, 12×8, 64) 中，64 表示？","opts":["控制部件数","处理部件数","位宽（基本逻辑线路套数）","指令条数"],"ans":2,"exp":"三元组 (k, d, w)：k 控制部件数、d 处理部件数、w 位宽/基本逻辑线路套数。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>冯氏：最大并行度 n、m → WSBS/WSBP/WPBS/WPBP；汉德勒：(k,d,w) 三元组，Cray-1=(1,12×8,64)、ILLIAC-Ⅳ=(1,64,64)。</p></div>"}]}]},{"id":"m3","icon":"🏗️","title":"计算机系统设计","lessons":[{"title":"设计三原则","badge":"概念","stars":0,"steps":[{"t":"goal","html":"学完你能：说出计算机系统设计的三个基本原则。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 三大设计原则</div>\n        <p>1. <b>加速那些使用频率高的部件</b>——提高整个计算机性能。</p>\n        <p>2. <b>Amdahl 定律</b>——用“加速比”衡量系统改进效果（下一课细讲，必考计算）。</p>\n        <p>3. <b>程序访问局部性原理</b>——程序往往重复使用刚用过的数据和指令（后面细讲）。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🛒 打个比方</div><p>超市收银：<b>先给排队最长、最容易堵的通道加人手</b>（加速高频部件），而不是给已经很快的通道加人。这就是“好钢用在刀刃上”。</p></div>"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>三原则：加速高频部件、Amdahl 定律、程序访问局部性。</p></div>"}]},{"title":"Amdahl 定律（加速比）","badge":"计算","stars":2,"steps":[{"t":"goal","html":"学完你能：用 Amdahl 定律求系统加速比，并能解释公式怎么来、fe 和 re 怎么取。这是<b>必考计算题</b>。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 先认识 4 个符号</div>\n        <p>• <b>Te</b>：改进<b>前</b>执行某任务的时间（“原来要多久”）。</p>\n        <p>• <b>T0</b>：改进<b>后</b>所需时间（“改完要多久”）。</p>\n        <p>• <b>fe</b>：<b>可改进部分</b>在原来总时间里所占的<b>比例</b>（总是 &lt; 1）。</p>\n        <p>• <b>re</b>：该部分性能<b>提高的倍数</b>（= 改进前该部分时间 / 改进后该部分时间，总是 &gt; 1）。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 核心公式</div>\n        <div class=\"formula\">加速比：<span class=\"hl\">Sp = Te / T0</span><br><br>改进后总时间：<span class=\"hl\">T0 = Te × (1 − fe + fe / re)</span><br><br>结论式：<span class=\"hl\">Sp = 1 / [ (1 − fe) + fe / re ]</span></div></div>"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 公式怎么来的（推导一遍就懂）</div>\n        <p>1. 原来总时间 Te 里：<b>可改进部分 = fe × Te</b>，<b>不可改进部分 = (1 − fe) × Te</b>。</p>\n        <p>2. 改进后：可改进部分变快 re 倍，时间 = <b>(fe × Te)/re</b>；不可改进部分不变 = <b>(1 − fe) × Te</b>。</p>\n        <p>3. 所以：<b>T0 = (1 − fe)×Te + (fe×Te)/re = Te × [(1 − fe) + fe/re]</b>。</p>\n        <p>4. 所以：<b>Sp = Te/T0 = 1 / [(1 − fe) + fe/re]</b>。</p>\n        <p class=\"sub\">口诀：分母 = 不动的（1−fe）+ 动了之后的（fe/re）。</p></div>"},{"t":"content","html":"<div class=\"card tipbox\"><div class=\"lab\">🎯 考试最重要的两个结论</div>\n        <p>• 当 <b>fe 很小</b>（→0）时，<b>Sp → 1</b>：可改进部分太小，加速它没用。</p>\n        <p>• 当 <b>re 很大</b>（→∞）时，<b>Sp → 1/(1−fe)</b>：再怎么加速也追不过不可改进部分——这是 Amdahl 定律的“<b>瓶颈极限</b>”。</p></div>"},{"t":"demo","kind":"amdahl","title":"Amdahl：改进前后时间条怎么变","fe":0.2,"re":10},{"t":"example","title":"例题 A：FPSQR vs 所有浮点操作（PPT 第 36~37 页，经典必考）","problem":"某测试程序两种改进方案：<br>① 硬件实现浮点平方根 FPSQR，速度提高 <b>10 倍</b>；FPSQR 占总时间 <b>20%</b>。<br>② 提高所有浮点操作 FP 速度，加快 <b>2 倍</b>；FP 占总时间 <b>50%</b>。<br>比较两种方案的加速比。","steps":[{"q":"方案 ①：fe = 0.2，re = 10，代入公式","a":"Sp = 1 / [(1−0.2) + 0.2/10] = 1 / (0.8 + 0.02) = 1 / 0.82 ≈ <b>1.2195</b>"},{"q":"方案 ②：fe = 0.5，re = 2，代入公式","a":"Sp = 1 / [(1−0.5) + 0.5/2] = 1 / (0.5 + 0.25) = 1 / 0.75 ≈ <b>1.3333</b>"},{"q":"比较结论","a":"① 1.22 ＜ ② 1.33，所以 <b>方案 ②（加速所有浮点操作）更好</b>。"}]},{"t":"example","title":"例题 B：某功能加快 10 倍但只占 40% 时间（PPT 第 38 页）","problem":"某功能处理速度加快 <b>10 倍</b>，但它只占整个系统运行时间的 <b>40%</b>。求系统性能提高多少？","steps":[{"q":"已知 fe = 0.4，re = 10，代入","a":"Sp = 1 / [(1−0.4) + 0.4/10] = 1 / (0.6 + 0.04) = 1 / 0.64 ≈ <b>1.5625 ≈ 1.56</b>"},{"q":"所以","a":"系统性能约提高 <b>1.56 倍</b>。"}]},{"t":"check","q":"“某部件速度提高 10 倍”，Amdahl 公式里的 re 应取？","opts":["0.1","10","1.1","0.9"],"ans":1,"exp":"re 是性能提高的倍数（时间变成原来的 1/10），所以 re = 10，别写成 0.1。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>Sp = 1/[(1−fe)+fe/re]；T0 = Te(1−fe+fe/re)；fe&lt;1、re&gt;1；fe 小则 Sp→1，re→∞ 则 Sp→1/(1−fe)。</p></div>"}]},{"title":"局部性原理与设计方法","badge":"概念","stars":0,"steps":[{"t":"goal","html":"学完你能：说出时间/空间局部性，设计的三方法、五步骤及其最终目标。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 程序访问局部性原理</div>\n        <p>程序往往重复使用它刚刚使用过的数据和指令。</p>\n        <p>• <b>时间局部性</b>：近期被访问的代码，很可能<b>不久又将再次被访问</b>。</p>\n        <p>• <b>空间局部性</b>：地址上<b>相邻近</b>的代码，可能会被<b>连续访问</b>。</p>\n        <p class=\"sub\" style=\"margin-top:8px\">作用：有了局部性，才能做 Cache、虚拟存储——把“常用的”放快的地方（第 3 章存储系统的基础）。</p></div>\n        <div class=\"card analogy\"><div class=\"lab\">🍳 打个比方（厨房）</div><p><b>时间局部性</b>：刚拿的盐罐，一会儿还要再拿（重复用）。<b>空间局部性</b>：拿了酱油，顺手旁边的料酒也拿（相邻的也常用）。</p></div>"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 设计方法（配合层次结构）</div>\n        <p>• <b>自下而上</b>：基本不用。</p>\n        <p>• <b>自上而下</b>：适合专用机。</p>\n        <p>• <b>由中间开始</b>：<b>最好</b>（中间正好在软硬件界面附近，上下兼顾）。</p>\n        <p style=\"margin-top:8px\"><b>设计步骤</b>：<b>需求分析 → 需求说明 → 概念性设计 → 具体设计 → 优化和评价</b>。</p>\n        <p>最终目的：获得<b>尽可能高的“性能价格比”（性价比）</b>。</p></div>"},{"t":"check","q":"设计方法中，被认为“最好”的是哪种？","opts":["自下而上","自上而下","由中间开始","从硬件开始"],"ans":2,"exp":"由中间开始最好——中间层在软硬件界面附近，上下能兼顾。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>局部性 = 时间局部性 + 空间局部性；方法：自下而上（不用）、自上而下（专用机）、由中间开始（最好）；步骤：需求分析→需求说明→概念设计→具体设计→优化评价。</p></div>"}]}]},{"id":"m4","icon":"📊","title":"计算机的性能评价","lessons":[{"title":"CPU 时间公式（Tcpu）","badge":"计算","stars":2,"steps":[{"t":"goal","html":"学完你能：用 Tcpu = IN × CPI × Tc 求 CPU 时间，并说清每个量的含义。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 先认识概念</div>\n        <p>• <b>响应时间</b>：用户任务从<b>送入计算机</b>到<b>得到结果</b>所需的时间（越短越快）。</p>\n        <p>• <b>CPU 性能</b>：CPU 执行用户程序所用的时间。</p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 核心公式</div>\n        <div class=\"formula\"><span class=\"hl\">Tcpu = IN × CPI × Tc</span><br><br>IN：指令总数　CPI：每条指令平均时钟周期数　Tc：时钟周期（秒）</div>\n        <p style=\"margin-top:8px\">白话：<b>总时间 = 指令条数 × 每条平均几个周期 × 每周期多少秒</b>。</p>\n        <p class=\"sub\">主频 f = 1/Tc；改写成 Tcpu = IN × CPI / f。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">💓 打个比方（心跳）</div><p>把 CPU 看作心跳：<b>Tc</b> 是“跳一下多少秒”，<b>CPI</b> 是“每条指令要跳几下”，<b>IN</b> 是“一共多少条指令”。相乘就是“一共要跳多少下 × 每下多少秒”。</p></div>"},{"t":"example","title":"例题：求 CPU 时间","problem":"某程序指令数 IN = 2×10⁸ 条，平均 CPI = 1.5，时钟周期 Tc = 2 ns。求 CPU 执行时间 Tcpu。","steps":[{"q":"套公式 Tcpu = IN × CPI × Tc","a":"Tcpu = 2×10⁸ × 1.5 × 2×10⁻⁹ s"},{"q":"先算 2×10⁸ × 2×10⁻⁹ = 0.4，再 ×1.5","a":"Tcpu = 0.4 × 1.5 = <b>0.6 s</b>"}]},{"t":"check","q":"CPU 时间公式 Tcpu = IN × CPI × Tc 中，CPI 表示？","opts":["指令总数","每条指令平均时钟周期数","时钟周期","主频"],"ans":1,"exp":"CPI = Cycles Per Instruction，每条指令平均需要多少个时钟周期。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>Tcpu = IN × CPI × Tc；Tc 越小（主频越高）、CPI 越小、IN 越少，越快。</p></div>"}]},{"title":"CPI 计算与性能比较","badge":"计算","stars":2,"steps":[{"t":"goal","html":"学完你能：按指令比例求平均 CPI，并比较两种改进方案的 CPI 大小。"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ CPI 加权平均公式</div>\n        <div class=\"formula\"><span class=\"hl\">CPI = Σ(CPIi × Ii) / IN = Σ(CPIi × 该类指令占比)</span></div>\n        <p class=\"sub\">CPIi 是第 i 类指令的 CPI，Ii/IN 是它占全部指令的比例。</p></div>"},{"t":"demo","kind":"cpi","title":"CPI 加权平均：把各指令比例拼成一条","items":[{"label":"算逻","p":0.43,"cpi":1},{"label":"LOAD","p":0.21,"cpi":2},{"label":"STORE","p":0.12,"cpi":2},{"label":"转移","p":0.24,"cpi":2}]},{"t":"example","title":"例题 1：求平均 CPI（PPT 第 46~47 页）","problem":"某机只有 Load/Store 能访存，其他指令只对寄存器操作。已知：<br>算逻指令 43%，CPI=1；LOAD 21%，CPI=2；STORE 12%，CPI=2；转移 24%，CPI=2。<br>求平均 CPI。","steps":[{"q":"加权求和","a":"CPI = 1×0.43 + 2×0.21 + 2×0.12 + 2×0.24"},{"q":"分别算","a":"= 0.43 + 0.42 + 0.24 + 0.48"},{"q":"结果","a":"= <b>1.57</b>"}]},{"t":"example","title":"例题 2：两种改进方案比 CPI（PPT 第 48~50 页，最经典）","problem":"FP 占 25%，CPIFP原=4；其他占 75%，CPI其他=1.33；FPSQR 占 2%，CPISQR原=20。设 IN、Tc 不变：<br>方案 1：FP 加快一倍（CPIFP改=2）；方案 2：FPSQR 加快 10 倍（CPISQR改=2）。<br>求两方案 CPI 并比较。","steps":[{"q":"原 CPI","a":"CPI原 = 4×0.25 + 1.33×0.75 = 1 + 0.9975 = <b>1.9975 ≈ 2</b>"},{"q":"方案 1（FP 加快一倍，4→2）","a":"CPI1 = 2×0.25 + 1.33×0.75 = 0.5 + 0.9975 = <b>1.4975 ≈ 1.5</b><br>或：CPI原 − 0.25×(4−2) = 2 − 0.5 = 1.5"},{"q":"方案 2（FPSQR 加快 10 倍，20→2）","a":"CPI2 = CPI原 − 0.02×(20−2) = 2 − 0.36 = <b>1.64</b>"},{"q":"比较","a":"CPI 越小越快：<b>1.5 ＜ 1.64，方案 1 更好</b>。"}]},{"t":"content","html":"<div class=\"card tipbox\"><div class=\"lab\">🎯 一句话记住</div><p>“<b>加快一倍</b>” = CPI 减半（4→2）；“<b>加快 10 倍</b>” = CPI ÷ 10（20→2）。别再写成“变成 0.5 或 0.1”。</p></div>"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>CPI = Σ(CPIi×占比)；方案比较看 CPI 谁更小；加快 n 倍 = 时间变 1/n（CPI 变原 1/n）。</p></div>"}]},{"title":"MIPS 与 MFLOPS","badge":"计算","stars":1,"steps":[{"t":"goal","html":"学完你能：说清 MIPS、MFLOPS 的含义和换算，会做简单计算。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 三个指标</div>\n        <p>• <b>IPS</b>：每秒执行的指令条数。</p>\n        <p>• <b>MIPS</b>：以<b>百万</b>计量，每秒<b>百万条</b>指令（Million Instructions Per Second）。</p>\n        <p>• <b>MFLOPS</b>：每秒<b>百万次浮点操作</b>（Millions of Floating point Operations Per Second）。</p>\n        <div class=\"formula\" style=\"margin-top:10px\">MIPS = IN / (Tcpu × 10⁶)<br>MFLOPS = 浮点操作次数 / (Tcpu × 10⁶)<br>又：MIPS = 主频 f / (CPI × 10⁶)</div></div>"},{"t":"example","title":"例题：由 Tcpu 求 MIPS","problem":"某程序指令数 IN = 2×10⁸，执行时间 Tcpu = 0.5 s。求 MIPS。","steps":[{"q":"套公式 MIPS = IN / (Tcpu × 10⁶)","a":"MIPS = 2×10⁸ / (0.5 × 10⁶)"},{"q":"算","a":"= 2×10⁸ / 5×10⁵ = <b>400</b>（即 400 MIPS）"}]},{"t":"check","q":"MIPS 的含义是？","opts":["每秒百万条指令","每秒百万次浮点操作","每毫秒指令数","每天指令数"],"ans":0,"exp":"MIPS = Million Instructions Per Second，每秒百万条指令。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>MIPS = IN/(Tcpu×10⁶)；MFLOPS = 浮点操作次数/(Tcpu×10⁶)；MIPS = f/(CPI×10⁶)。</p></div>"}]}]},{"id":"m5","icon":"🏛️","title":"冯·诺依曼机及其改进","lessons":[{"title":"五大部件与六大特征","badge":"重点","stars":1,"steps":[{"t":"goal","html":"学完你能：说出冯·诺依曼机的五大部件和六大主要特征。"},{"t":"content","html":"<div class=\"card concept\"><div class=\"lab\">📘 五大部件（看图记）</div>\n        <p><b>输入设备 · 存储器 · 运算器 · 控制器 · 输出设备</b>。</p>\n        <p>连接：输入→运算器→输出；存储器 ⇄ 运算器（数据往返）；控制器发命令给运算器/存储器/输入/输出（控制信息流）。一句话：<b>输入送进去，运算器算，结果输出，存储器存，控制器指挥。</b></p></div>"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 六大主要特征（必考，背下来）</div>\n        <p>1. <b>以运算器为中心</b>：除完成运算外，机器内部数据传送都经过运算器，控制器集中控制。</p>\n        <p>2. <b>存储器是字长固定、顺序线性编址的一维结构。</b></p>\n        <p>3. <b>程序存储</b>：指令和数据都存放在存储器中。</p>\n        <p>4. <b>指令在存储器中按其执行顺序存放</b>，由顺序控制器指定下一条指令地址。</p>\n        <p>5. <b>指令由操作码和地址码组成。</b></p>\n        <p>6. <b>数据以二进制表示。</b></p>\n        <p class=\"sub\" style=\"margin-top:8px\">口诀：运算为中心、存储器一维、程序存、顺序取、操作码+地址码、二进制。</p></div>"},{"t":"check","q":"下列哪一项不在冯·诺依曼机的六大特征中？","opts":["程序存储，指令和数据都存存储器","以运算器为中心","数据以二进制表示","以存储器为中心"],"ans":3,"exp":"冯诺依曼原版是“以运算器为中心”；“以存储器为中心”是后来的改进。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>五大部件：输入、存储、运算、控制、输出；六大特征：运算器中心、一维线性存储、程序存储、顺序取指、操作码+地址码、二进制。</p></div>"}]},{"title":"冯·诺依曼机的改进","badge":"概念","stars":0,"steps":[{"t":"goal","html":"学完你能：说出冯诺依曼结构从哪四个方面做了改进。"},{"t":"content","html":"<div class=\"card keybox\"><div class=\"lab\">⭐ 四大改进（背这 4 条）</div>\n        <p>1. <b>数据类型增加</b>（不再只有整数，加了浮点等）。</p>\n        <p>2. <b>指令种类、寻址方式增加</b>。</p>\n        <p>3. <b>以存储器为中心</b>（从“运算器为中心”改成“存储器为中心”）。</p>\n        <p>4. <b>处理器采用新技术——堆栈、流水等</b>。</p></div>"},{"t":"content","html":"<div class=\"card analogy\"><div class=\"lab\">🎬 关键变化</div><p>从“<b>运算器为中心</b>”到“<b>存储器为中心</b>”，是冯诺依曼原版到现代机的最大结构改进之一——让存储器作为数据交汇中心，缓解数据传送瓶颈。</p></div>"},{"t":"check","q":"冯·诺依曼机最大的结构改进之一是？","opts":["以输入设备为中心","以运算器为中心","以存储器为中心","以输出设备为中心"],"ans":2,"exp":"改进把“以运算器为中心”改为“以存储器为中心”。"},{"t":"summary","html":"<div class=\"card concept\"><div class=\"lab\">✅ 本节小结</div><p>改进：数据类型增加、指令/寻址增加、以存储器为中心、堆栈流水。</p></div>"}]}]}];
+
+/* ============ 测验题库 ============ */
+const QUIZ = [{"q":"计算机发展第五代（1991 至今）使用的主要器件是？","o":["电子管","晶体管","中小规模集成电路","ULSI/GSI 超大规模集成电路"],"a":3,"e":"第一~五代：电子管→晶体管→集成电路→LSI/VLSI→ULSI/GSI。"},{"q":"世界第一台电子计算机 ENIAC 诞生于？","o":["1945 年","1946 年","1947 年","1958 年"],"a":1,"e":"1946.2.14，宾夕法尼亚大学与陆军联合研制，埃克特和莫克利发明。"},{"q":"计算机层次结构中，软硬件界面位于？","o":["0~1 级之间","1~2 级之间","2~3 级之间","3~4 级之间"],"a":2,"e":"0~2 物理机、3~6 虚拟机，界面在 2 级和 3 级之间。"},{"q":"“传统机器级”由微程序机器级如何执行？","o":["翻译","解释","编译","汇编"],"a":1,"e":"2→1 是解释：边解释边执行，不产生下层新程序。"},{"q":"计算机系统结构指的是？","o":["用哪些部件、怎么搭起来","机器语言/编译程序员看到的概念性结构与功能特性","用的什么芯片工艺","用什么电路造"],"a":1,"e":"系统结构 = 外特性 = 概念性结构 + 功能特性。"},{"q":"“透明性”的正确理解是？","o":["真的不存在","本来有差异、从某角度看好像不存在","越薄越好","完全不可见"],"a":1,"e":"透明是本来存在差异，从某角度看又好像不存在。"},{"q":"“同一款车可以有不同的发动机布局和不同供应商的车灯”——布局与车灯分别对应？","o":["组成、实现","结构、组成","实现、结构","组成、结构"],"a":0,"e":"布局=怎么搭（组成/逻辑实现）；车灯供应商=怎么造（实现/物理实现）。"},{"q":"ILLIAC Ⅳ（64 个单元）属于 Flynn 分类的？","o":["SISD","SIMD","MISD","MIMD"],"a":1,"e":"单指令流多数据流（SIMD）。"},{"q":"下列哪台机器属于 MIMD？","o":["PDP-11","IBM-360/370","ILLIAC Ⅳ","Cray-2"],"a":3,"e":"MIMD：多处理机，如 Cray-2、IBM 3081/3084。"},{"q":"冯氏分类法中，“位片处理”对应的缩写是？","o":["WSBS","WSBP","WPBS","WPBP"],"a":2,"e":"WPBS（字并位串，n=1,m>1）= 位片处理。"},{"q":"汉德勒三元组 (k,d,w) 中 d 表示？","o":["控制部件个数","处理部件个数","位宽","指令条数"],"a":1,"e":"k 控制部件数、d 处理部件个数、w 基本逻辑线路套数/位宽。"},{"q":"某系统 fe=0.5，re=2，加速比约是？","o":["1.25","1.33","1.5","2"],"a":1,"e":"Sp = 1/[(1−0.5)+0.5/2] = 1/0.75 ≈ 1.33。"},{"q":"当 re→无穷大时，Amdahl 加速比 Sp 的极限是？","o":["0","1","1/(1−fe)","fe"],"a":2,"e":"Sp→∞ 极限 = 1/(1−fe)。"},{"q":"下列哪种“局部性”是指地址相邻的代码可能被连续访问？","o":["时间局部性","空间局部性","结构局部性","数据局部性"],"a":1,"e":"空间局部性 = 地址相邻近的代码可能被连续访问。"},{"q":"CPU 时间公式 Tcpu = IN × CPI × Tc 中，Tc 是？","o":["指令总数","平均 CPI","时钟周期","指令占比"],"a":2,"e":"Tc = 时钟周期（秒），主频 f=1/Tc。"},{"q":"某机各指令比例：A 50% CPI=1，B 50% CPI=3，平均 CPI 是？","o":["1","1.5","2","3"],"a":2,"e":"CPI = 0.5×1 + 0.5×3 = 0.5 + 1.5 = 2。"},{"q":"“某功能速度加快 10 倍”在 CPI/Amdahl 里，对应“时间变为原来的”？","o":["10 倍","1/10","10 减少 10 倍","不变"],"a":1,"e":"加快 n 倍 = 时间变为 1/n（所以 re=10）。"},{"q":"冯·诺依曼机的六大特征中，正确的是？","o":["以存储器为中心","程序存储，指令和数据都存于存储器","指令只有地址码","以十进制表示数据"],"a":1,"e":"冯诺依曼原版以运算器为中心、程序存储、操作码+地址码、二进制。"},{"q":"冯·诺依曼结构的改进之一是？","o":["以运算器为中心","以存储器为中心","去掉控制器","只支持整数"],"a":1,"e":"改进后以存储器为中心，并增加数据类型、指令寻址方式、堆栈流水。"},{"q":"现代计算机系统由什么构成？","o":["只有硬件","只有软件","硬件 + 软件","只有 CPU"],"a":2,"e":"现代计算机系统 = 硬件结构 + 软件。"}];
+
+/* ============ 速记卡 ============ */
+const CARDS = [{"q":"计算机发展五代（器件）","a":"电子管 → 晶体管 → 集成电路 → LSI/VLSI → ULSI/GSI"},{"q":"第一台电子计算机","a":"ENIAC，1946.2.14，宾夕法尼亚大学+陆军，埃克特、莫克利"},{"q":"7 层结构（0~6）","a":"0 电子线路 / 1 微程序机器 / 2 传统机器 ‖ 3 操作系统 / 4 汇编 / 5 高级语言 / 6 应用语言"},{"q":"物理机 vs 虚拟机","a":"0~2 级物理机；3~6 级虚拟机；界面在 2~3 之间"},{"q":"翻译 vs 解释","a":"2→1 解释；5→4 编译程序、4→3 汇编程序（均翻译）"},{"q":"计算机系统结构","a":"机器语言/编译程序员看到的概念性结构与功能特性 = 外特性"},{"q":"透明性","a":"本来存在差异，从某角度看又好像不存在（高级程序员看不到机器差异）"},{"q":"结构 / 组成 / 实现","a":"外特性（是什么）/ 逻辑实现（怎么搭）/ 物理实现（怎么造）"},{"q":"Flynn 四类","a":"SISD(PDP-11/8086) · SIMD(ILLIAC-Ⅳ) · MISD(RISC/向量机) · MIMD(多处理机/Cray-2)"},{"q":"冯氏分类法","a":"最大并行度 n、m → WSBS / WSBP / WPBS / WPBP"},{"q":"汉德勒三元组","a":"t(k,d,w)；Cray-1=(1,12×8,64)，ILLIAC-Ⅳ=(1,64,64)"},{"q":"Amdahl 加速比","a":"Sp = 1/[(1−fe)+fe/re]；T0 = Te(1−fe+fe/re)"},{"q":"Amdahl 两个结论","a":"fe→0 则 Sp→1；re→∞ 则 Sp→1/(1−fe)"},{"q":"局部性原理","a":"时间局部性（刚用还会再用）+ 空间局部性（相邻地址连续用）"},{"q":"设计方法/步骤","a":"由中间开始最好；步骤：需求分析→需求说明→概念设计→具体设计→优化评价"},{"q":"CPU 时间","a":"Tcpu = IN × CPI × Tc"},{"q":"CPI 加权平均","a":"CPI = Σ(CPIi × 该类指令占比)"},{"q":"MIPS / MFLOPS","a":"MIPS = IN/(Tcpu×10⁶)；MFLOPS = 浮点操作次数/(Tcpu×10⁶)"},{"q":"冯诺依曼五大部件","a":"输入、存储、运算、控制、输出"},{"q":"冯诺依曼六大特征","a":"运算器中心、一维线性存储、程序存储、顺序取指、操作码+地址码、二进制"},{"q":"冯诺依曼改进","a":"数据类型增加、指令/寻址增加、以存储器为中心、堆栈流水"}];
+
+/* ============ 工具与状态 ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function rnd(a,b){ return Math.random()*(b-a)+a; }
+
+const SAVE_KEY = "dsh_ch1_learner_v1";
+const CHAPTER_ID = "ch1";
+let state = loadState();
+function loadState(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { done:[], tab:"home", mi:0, li:0, step:0, quizBest:null, flash:0 };
+}
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
+
+/* ============ 进度 ============ */
+function totalLessons(){ return CURRICULUM.reduce((s,m)=>s+m.lessons.length,0); }
+function lessonId(mi,li){ return mi+"-"+li; }
+function markDone(){ const id=lessonId(state.mi,state.li); if(!state.done.includes(id)){ state.done.push(id); save(); } }
+function updateProgress(){
+  const pct = totalLessons()? Math.round(state.done.length/totalLessons()*100):0;
+  $("#progressbar > i").style.width = pct+"%";
+}
+function lessonFlat(){
+  const arr=[]; CURRICULUM.forEach((m,mi)=>m.lessons.forEach((l,li)=>arr.push({mi,li,m,l}))); return arr;
+}
+function nextFlat(mi,li){
+  const flat=lessonFlat(); const idx=flat.findIndex(x=>x.mi===mi&&x.li===li);
+  return idx>=0 && idx<flat.length-1 ? flat[idx+1] : null;
+}
+
+/* ============ 渲染：标签切换 ============ */
+function switchTab(tab){
+  state.tab=tab; save();
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  render();
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+
+function render(){
+  if(!["home","lesson","practice","quiz","cards"].includes(state.tab)) state.tab="home";
+  updateProgress();
+  if(state.tab==="home") return renderHome();
+  if(state.tab==="lesson") return renderLesson();
+  if(state.tab==="practice") return renderPractice();
+  if(state.tab==="quiz") return renderQuiz();
+  if(state.tab==="cards") return renderCards();
+}
+
+/* ============ 首页 ============ */
+function renderHome(){
+  const pct = totalLessons()? Math.round(state.done.length/totalLessons()*100):0;
+  const examHtml = `
+  <div class="examhint">
+    <div class="lab" style="font-weight:700;margin-bottom:6px">🎯 考试地图 · 先看这个</div>
+    <p>本学习器覆盖<b>第一章</b>（计算机系统结构的基本概念，2 学时）。本课总成绩 = <b>期末 80% + 平时 20%</b>（整门课比例，不是本章占比）：</p>
+    <p>• <b>概念题</b>：7 层结构、系统结构定义、透明性、Flynn 四类、冯诺依曼特征</p>
+    <p>• <b>计算题</b>：Amdahl 加速比、CPI / CPU 时间</p>
+    <p class="sub" style="margin-top:6px">本章要点：层次结构 · 系统结构 · 弗林分类法 · CPU 性能；作业 P22 1-7、P23 1-9。</p>
+  </div>`;
+  const mods = CURRICULUM.map((m,mi)=>{
+    const done = m.lessons.filter((_,li)=>state.done.includes(mi+"-"+li)).length;
+    return `<div class="modcard" data-go="mod" data-mi="${mi}">
+      <div class="ic">${m.icon}</div>
+      <h4>${esc(m.title)}</h4>
+      <div class="cnt">${done}/${m.lessons.length} 节已完成</div>
+    </div>`;
+  }).join("");
+  $("#app").innerHTML = `<div class="hero">
+    <h1>📐 计算机系统结构 · 第一章 <span style="font-size:16px;color:var(--brand)">一对一学习器</span></h1>
+    <p>零基础也没关系——每节拆成小卡片，<b>点“下一步”</b>才往下走，我一步一步陪你学。</p>
+    <p style="margin-top:8px;font-size:14px;color:var(--muted)">总进度：<b style="color:var(--brand)">${pct}%</b>（${state.done.length}/${totalLessons()} 节）</p>
+    <div class="row">
+      <button class="btn primary" data-go="resume">▶ 继续上次学习</button>
+      <button class="btn ghost" data-go="first">从第一节开始</button>
+    </div>
+  </div>
+  ${examHtml}
+  <h3 class="stitle">🗂️ 本章 5 个模块</h3>
+  <div class="grid">${mods}</div>`;
+  bindGo();
+}
+
+/* ============ 课程讲解 ============ */
+function renderLesson(){
+  const m = CURRICULUM[state.mi]; if(!m) return;
+  const l = m.lessons[state.li]; if(!l) return;
+  if(state.step>=l.steps.length) state.step = l.steps.length-1;
+  const step = l.steps[state.step];
+  const badges = [l.badge ? `<span class="badge ${l.badge==='计算'?'calc':l.badge==='重点'?'key':'star'}">${l.badge}</span>`:""].join("");
+
+  // 侧栏
+  const side = CURRICULUM.map((mm,mi)=>`
+    <div class="mod"><div class="mtitle">${mm.icon} ${esc(mm.title)}</div>
+    ${mm.lessons.map((ll,li)=>`<div class="lesson ${mi===state.mi&&li===state.li?'active':''} ${state.done.includes(mi+'-'+li)?'done':''}" data-lesson="${mi}-${li}"><span class="dot"></span>${esc(ll.title)}</div>`).join("")}
+    </div>`).join("");
+
+  // 内容
+  let body = "";
+  const t = step.t;
+  if(t==="goal") body = `<div class="card goal"><div class="lab">🎯 本节目标</div><p>${step.html}</p></div>`;
+  else if(t==="content") body = step.html;
+  else if(t==="check") body = renderCheck(step);
+  else if(t==="summary") body = step.html;
+  else if(t==="example"){
+    const steps = step.steps.map((s,i)=>`<p><span class="stepnum">${i+1}</span>${s.q}</p><p style="padding-left:30px;color:var(--muted)">${s.a}</p>`).join("");
+    body = `<div class="card concept" style="background:#fff;border:1px solid var(--line)"><div class="lab">📝 ${esc(step.title)}</div>
+      <p style="font-size:15px;margin:8px 0;line-height:1.9">${step.problem}</p>
+      <details class="example"><summary>💡 先自己算，再点开看老师怎么解</summary><div class="body">${steps}</div></details></div>`;
+  }
+  else if(t==="demo") body = renderDemo(step);
+
+  $("#app").innerHTML = `<div class="layout">
+    <aside class="sidebar">${side}</aside>
+    <section>
+      <div class="stage">
+        <div class="stage-head">
+          <div><div class="crumb">${m.icon} ${esc(m.title)}</div><h2 class="ltitle">${esc(l.title)}</h2></div>
+          <div style="margin-left:auto;display:flex;gap:6px">${badges}</div>
+        </div>
+        <div class="stepbox">${body}</div>
+        <div class="navrow">
+          <button class="btn ghost" data-lesson-nav="prev" ${state.step===0&&state.mi===0&&state.li===0?'disabled':''}>← 上一步</button>
+          <div class="dots">${l.steps.map((_,i)=>`<i class="${i===state.step?'on':''}"></i>`).join("")}</div>
+          <button class="btn primary" data-lesson-nav="next">${state.step===l.steps.length-1?'完成本节 →':'下一步 →'}</button>
+        </div>
+      </div>
+    </section>
+  </div>`;
+  bindLesson();
+  initDemos();
+}
+
+/* 自测题渲染 */
+function renderCheck(step){
+  return `<div class="check" data-ans="${step.ans}">
+    <div class="q">🧠 小检测：${esc(step.q)}</div>
+    ${step.opts.map((o,i)=>`<div class="opt" data-i="${i}">${String.fromCharCode(65+i)}. ${esc(o)}</div>`).join("")}
+    <div class="explain">💡 ${step.exp}</div>
+  </div>`;
+}
+
+function bindLesson(){
+  document.querySelectorAll(".sidebar .lesson").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const [mi,li]=el.dataset.lesson.split("-").map(Number);
+      state.mi=mi; state.li=li; state.step=0; save(); renderLesson(); scrollTop();
+    });
+  });
+  document.querySelectorAll("[data-lesson-nav]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const m=CURRICULUM[state.mi], l=m.lessons[state.li];
+      if(btn.dataset.lessonNav==="prev"){
+        if(state.step>0) state.step--;
+        else {
+          const flat=lessonFlat(); const idx=flat.findIndex(x=>x.mi===state.mi&&x.li===state.li);
+          if(idx>0){ const p=flat[idx-1]; state.mi=p.mi; state.li=p.li; state.step=p.l.steps.length-1; }
+        }
+      } else {
+        if(state.step<l.steps.length-1) state.step++;
+        else {
+          markDone();
+          const nx=nextFlat(state.mi,state.li);
+          if(nx){ state.mi=nx.mi; state.li=nx.li; state.step=0; }
+          else { state.tab="home"; }
+        }
+      }
+      save(); render(); scrollTop();
+    });
+  });
+  document.querySelectorAll(".check .opt").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const box = el.closest(".check"); if(box.classList.contains("answered")) return;
+      const ans = Number(box.dataset.ans); const i=Number(el.dataset.i);
+      box.classList.add("answered");
+      box.querySelectorAll(".opt").forEach((o,j)=>{
+        if(j===ans) o.classList.add("correct");
+        else if(j===i) o.classList.add("wrong");
+      });
+      save();
+    });
+  });
+}
+
+/* ============ 练题（随机生成 + 判分） ============ */
+let practiceMode = "amdahl";
+function renderPractice(){
+  $("#app").innerHTML = `<div class="center">
+    <div class="row" style="margin-bottom:16px">
+      <button class="btn ${practiceMode==='amdahl'?'primary':'ghost'}" data-practice-tab="amdahl">🧮 Amdahl 加速比</button>
+      <button class="btn ${practiceMode==='cpu'?'primary':'ghost'}" data-practice-tab="cpu">⏱️ CPU 时间 / CPI</button>
+    </div>
+    <div id="practiceBody"></div>
+  </div>`;
+  document.querySelectorAll("[data-practice-tab]").forEach(b=>b.addEventListener("click",()=>{ practiceMode=b.dataset.practiceTab; renderPractice(); }));
+  if(practiceMode==="amdahl") genAmdahl(); else genCPU();
+}
+
+function genAmdahl(){
+  const fePct = rand([10,20,25,30,40,50,60,75]);
+  const re = rand([2,3,4,5,10]);
+  const fe = fePct/100;
+  const sp = 1/((1-fe)+fe/re);
+  $("#practiceBody").innerHTML = `<div class="pcard">
+    <h3>🧮 Amdahl 加速比练习</h3>
+    <div class="prob">某系统中，可改进部分占原执行时间的 <b>${fePct}%</b>，该部分速度提高为原来的 <b>${re} 倍</b>。<br>
+    求：系统的整体加速比 <b>Sp</b>（保留 2 位小数）。</div>
+    <div class="row">
+      <input type="number" step="0.01" id="answ" placeholder="输入 Sp">
+      <button class="btn primary" id="chk">提交答案</button>
+    </div>
+    <div class="result" id="res"></div>
+    <div class="steps" id="stp"></div>
+  </div>`;
+  $("#chk").addEventListener("click",()=>{
+    const v=parseFloat($("#answ").value);
+    const ok = Math.abs(v-sp)<=0.03;
+    const res=$("#res"), stp=$("#stp");
+    res.className="result "+(ok?"ok":"no");
+    res.innerHTML = ok?`✅ 正确！Sp ≈ ${sp.toFixed(2)}`:`❌ 再想想。正确答案 Sp ≈ ${sp.toFixed(2)}`;
+    stp.style.display="block";
+    stp.innerHTML = `公式：Sp = 1 / [(1 − fe) + fe / re]<br>
+      fe = ${fePct}% = ${fe}，re = ${re}<br>
+      Sp = 1 / [(1 − ${fe}) + ${fe} / ${re}]<br>
+      = 1 / [${(1-fe).toFixed(2)} + ${(fe/re).toFixed(4)}]<br>
+      = 1 / ${((1-fe)+fe/re).toFixed(4)} ≈ <code>${sp.toFixed(3)}</code>`;
+  });
+}
+
+function genCPU(){
+  const type = rand(["tcpu","cpi"]);
+  if(type==="tcpu"){
+    const inM = rand([1,2,4,8]);
+    const IN = inM*1e8;
+    const cpi = rand([1,1.5,2,2.5,3]);
+    const tc = rand([0.5,1,2,4]); // ns
+    const t = IN*cpi*tc*1e-9;
+    $("#practiceBody").innerHTML = `<div class="pcard">
+      <h3>⏱️ CPU 时间练习</h3>
+      <div class="prob">某程序的指令总数 <b>IN = ${inM}×10⁸</b> 条，平均 <b>CPI = ${cpi}</b>，时钟周期 <b>Tc = ${tc} ns</b>。<br>
+      求：CPU 执行时间 <b>Tcpu</b>（单位：秒，保留 3 位小数）。</div>
+      <div class="row">
+        <input type="number" step="0.001" id="answ" placeholder="输入 Tcpu(s)">
+        <button class="btn primary" id="chk">提交答案</button>
+      </div>
+      <div class="result" id="res"></div><div class="steps" id="stp"></div>
+    </div>`;
+    $("#chk").addEventListener("click",()=>{
+      const v=parseFloat($("#answ").value);
+      const ok=Math.abs(v-t)<=Math.max(0.02*t,0.01);
+      const res=$("#res"), stp=$("#stp");
+      res.className="result "+(ok?"ok":"no");
+      res.innerHTML=ok?`✅ 正确！Tcpu = ${t.toFixed(3)} s`:`❌ 再算算。正确答案 Tcpu = ${t.toFixed(3)} s`;
+      stp.style.display="block";
+      stp.innerHTML=`Tcpu = IN × CPI × Tc<br>= ${inM}×10⁸ × ${cpi} × ${tc}×10⁻⁹<br>= ${(IN*cpi*tc*1e-9).toFixed(4)} s ≈ <code>${t.toFixed(3)} s</code>`;
+    });
+  } else {
+    const p1=rand([20,25,30,40,50,60]); const p2=100-p1;
+    const c1=rand([1,2,4]); const c2=rand([1,1.5,2,3]);
+    const cpi = (p1/100)*c1 + (p2/100)*c2;
+    $("#practiceBody").innerHTML = `<div class="pcard">
+      <h3>📊 CPI 练习</h3>
+      <div class="prob">某程序指令：A 类占 <b>${p1}%</b>、CPI = <b>${c1}</b>；B 类占 <b>${p2}%</b>、CPI = <b>${c2}</b>。<br>求：平均 CPI（保留 2 位小数）。</div>
+      <div class="row"><input type="number" step="0.01" id="answ" placeholder="输入平均 CPI">
+      <button class="btn primary" id="chk">提交答案</button></div>
+      <div class="result" id="res"></div><div class="steps" id="stp"></div></div>`;
+    $("#chk").addEventListener("click",()=>{
+      const v=parseFloat($("#answ").value);
+      const ok=Math.abs(v-cpi)<=0.03;
+      const res=$("#res"), stp=$("#stp");
+      res.className="result "+(ok?"ok":"no");
+      res.innerHTML=ok?`✅ 正确！CPI = ${cpi.toFixed(2)}`:`❌ 再算算。正确答案 CPI = ${cpi.toFixed(2)}`;
+      stp.style.display="block";
+      stp.innerHTML=`CPI = ${p1}%×${c1} + ${p2}%×${c2}<br>= ${(p1/100*c1).toFixed(2)} + ${(p2/100*c2).toFixed(2)} ≈ <code>${cpi.toFixed(2)}</code>`;
+    });
+  }
+}
+
+/* ============ 测验 ============ */
+let quizState = null;
+function renderQuiz(){
+  if(!quizState){
+    // 随机抽 10 题
+    const shuffled = [...QUIZ].sort(()=>Math.random()-0.5).slice(0,10);
+    quizState = {qs:shuffled, cur:0, correct:0, answered:false};
+  }
+  const q = quizState.qs[quizState.cur];
+  if(!quizState.answered){
+    $("#app").innerHTML = `<div class="center">
+      <div class="pcard">
+        <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:13px">
+          <span>第 ${quizState.cur+1} / ${quizState.qs.length} 题</span><span>答对 ${quizState.correct} 题</span></div>
+        <h3 style="margin:14px 0">${esc(q.q)}</h3>
+        ${q.o.map((o,i)=>`<div class="opt" data-qopt="${i}" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;cursor:pointer">${String.fromCharCode(65+i)}. ${esc(o)}</div>`).join("")}
+        <div id="qres" style="margin-top:10px"></div>
+      </div>
+    </div>`;
+    document.querySelectorAll("[data-qopt]").forEach(el=>{
+      el.addEventListener("click",()=>{
+        if(quizState.answered) return;
+        quizState.answered=true;
+        const i=Number(el.dataset.qopt); const ok=i===q.a;
+        if(ok) quizState.correct++;
+        document.querySelectorAll("[data-qopt]").forEach((o,j)=>{
+          if(j===q.a) o.style.background="#e8f7ef",o.style.borderColor="#22c55e",o.style.fontWeight="700";
+          else if(j===i) o.style.background="#fee2e2",o.style.borderColor="#ef4444";
+        });
+        const r=$("#qres");
+        r.innerHTML = `${ok?'✅ 回答正确':'❌ 回答错误'}　<span style="color:var(--muted)">💡 ${esc(q.e)}</span>
+          <div style="margin-top:12px"><button class="btn primary" id="nextq">${quizState.cur>=quizState.qs.length-1?'查看成绩 →':'下一题 →'}</button></div>`;
+        $("#nextq").addEventListener("click",()=>{
+          if(quizState.cur>=quizState.qs.length-1){ finishQuiz(); return; }
+          quizState.cur++; quizState.answered=false; renderQuiz();
+        });
+      });
+    });
+    return;
+  }
+  // 已答未点下一题
+  $("#app").innerHTML = `<div class="center"><div class="pcard"><p>请点上方按钮继续。</p></div></div>`;
+  // 兜底：重绘
+  quizState.answered=false; renderQuiz();
+}
+function finishQuiz(){
+  const total = quizState.qs.length;
+  const best = state.quizBest||0;
+  const score = Math.round(quizState.correct/total*100);
+  if(score>best){ state.quizBest = score; save(); }
+  $("#app").innerHTML = `<div class="center"><div class="pcard" style="text-align:center">
+    <div class="scorebig">${quizState.correct}/${total}</div>
+    <p style="margin:6px 0">得分 <b>${score}</b> 分　（历史最好 ${state.quizBest} 分）</p>
+    <p class="sub">${score>=80?'很棒！概念已经掌握得不错了 👍':'别灰心，回“讲解”再过一遍，重点看答错的题。'}</p>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="btn primary" id="again">再测一次</button>
+      <button class="btn ghost" id="toback">回“讲解”</button>
+    </div></div></div>`;
+  $("#again").addEventListener("click",()=>{ quizState=null; renderQuiz(); });
+  $("#toback").addEventListener("click",()=>{ quizState=null; switchTab("lesson"); });
+}
+
+/* ============ 速记卡 ============ */
+function renderCards(){
+  const c = CARDS[state.flash % CARDS.length];
+  $("#app").innerHTML = `<div class="flashwrap">
+    <div class="pcard" style="text-align:center;margin-bottom:14px">
+      <b>🃏 速记卡</b>　<span class="sub">共 ${CARDS.length} 张 · 点击卡片翻面 · 考前背这个</span>
+    </div>
+    <div class="flash ${state.flashFlipped?'flipped':''}" id="flash">
+      <div class="flash-inner">
+        <div class="flash-face"><div class="tag">Q · 问题</div><div class="txt">${esc(c.q)}</div><div class="flash-hint" style="margin-top:20px">点击卡片看答案</div></div>
+        <div class="flash-face flash-back"><div class="tag">A · 答案</div><div class="txt">${esc(c.a)}</div></div>
+      </div>
+    </div>
+    <div class="flashctl">
+      <button class="btn ghost" id="cfPrev">← 上一张</button>
+      <span class="pagenum">${state.flash%CARDS.length+1} / ${CARDS.length}</span>
+      <button class="btn ghost" id="cfNext">下一张 →</button>
+    </div>
+    <div class="flashctl" style="margin-top:14px">
+      <button class="btn primary" id="cfShuffle">🔀 打乱顺序重来</button>
+    </div>
+  </div>`;
+  $("#flash").addEventListener("click",()=>{ state.flashFlipped=!state.flashFlipped; save(); renderCards(); });
+  $("#cfPrev").addEventListener("click",()=>{ state.flash=(state.flash-1+CARDS.length)%CARDS.length; state.flashFlipped=false; save(); renderCards(); });
+  $("#cfNext").addEventListener("click",()=>{ state.flash=(state.flash+1)%CARDS.length; state.flashFlipped=false; save(); renderCards(); });
+  $("#cfShuffle").addEventListener("click",()=>{ state.flash=0; state.flashFlipped=false; save(); renderCards(); });
+}
+
+/* ============ 答疑（内置问答） ============ */
+const QA_BANK = [{"q":"什么是计算机系统结构？","kw":["系统结构","系统结构是什么","外特性","概念性结构","功能特性"],"mi":1,"li":0,"a":"计算机系统结构 = <b>机器语言程序的设计者或编译程序设计者</b>所看到的计算机系统的<b>概念性结构</b>与<b>功能特性</b>，也就是机器的<b>外特性</b>。<br>口诀：谁看（机器语言/编译程序员）+ 看到什么（概念结构、功能特性）+ 外特性。"},{"q":"透明性是什么意思？","kw":["透明","透明性","透明是什么意思","差异"],"mi":1,"li":1,"a":"透明性：<b>本来存在、有差异的事物和属性，从某种角度看又好像不存在</b>。<br>例：高级程序员看不到不同机器之间的差异。<br>易错：<b>透明 ≠ 没有</b>，答名词解释要写“本来有差异”。"},{"q":"系统结构、组成、实现有什么区别？","kw":["组成","实现","区别","逻辑实现","物理实现","结构组成实现"],"mi":1,"li":2,"a":"三者三个层次：<br>• <b>系统结构</b>=外特性（机器能对外做什么）<br>• <b>组成</b>=逻辑实现（用哪些部件、怎么搭）<br>• <b>实现</b>=物理实现（用什么器件、怎么造）<br>口诀：<b>结构管“是什么”，组成管“怎么搭”，实现管“怎么造”。</b>"},{"q":"计算机的层次结构分几层？","kw":["层次结构","几层","7层","七层","物理机","虚拟机","软硬件界面"],"mi":0,"li":2,"a":"分 <b>7 层（0~6 级）</b>：<br>0 电子线路 / 1 微程序机器 / 2 传统机器 ‖ 3 操作系统 / 4 汇编语言 / 5 高级语言 / 6 应用语言。<br><b>0~2 物理机，3~6 虚拟机</b>；<b>软硬件界面在 2~3 级之间</b>。"},{"q":"翻译和解释有什么区别？","kw":["翻译","解释","解释执行","编译程序","汇编程序"],"mi":0,"li":2,"a":"<b>翻译</b>：把整个程序换成下一层的语言，<b>产生新程序</b>（6→5、5→4 编译程序、4→3 汇编程序）。<br><b>解释</b>：边翻译边执行，<b>不产生下层程序</b>（<b>2→1 是解释</b>）。<br>别再把 2→1 写成翻译。"},{"q":"Flynn 分类法分成哪四类？","kw":["flynn","弗林","sisd","simd","misd","mimd","四类"],"mi":1,"li":3,"a":"按指令流/数据流单多组合：<br>• <b>SISD</b>：PDP-11、8086<br>• <b>SIMD</b>：ILLIAC-Ⅳ（阵列/并行机）<br>• <b>MISD</b>：RISC、向量机（理论多见少）<br>• <b>MIMD</b>：多处理机、Cray-2<br>口诀：单双组合，四类八分。"},{"q":"SIMD 和 MIMD 怎么区分？","kw":["simd mimd","simd和mimd","单指令","多指令"],"mi":1,"li":3,"a":"<b>SIMD = 一条指令、多个数据同时处理</b>（广播体操，一个人喊口令、大家同时做）——GPU、阵列机。<br><b>MIMD = 多条指令各干各的</b>（各做各的）——多核、多处理机。<br>记：<b>S</b>IMD 是“<b>一</b>条指令打一片”，<b>M</b>IMD 是“<b>多</b>条各忙各”。"},{"q":"冯氏分类法是什么？","kw":["冯氏","冯泽云","最大并行度","wsbs","wsbp","wpbs","wpbp"],"mi":1,"li":4,"a":"按<b>最大并行度</b>分类。n=字内并行位数，m=字间并行字数：<br>WSBS(n=1,m=1) 字串位串 / WSBP(n&gt;1,m=1) 字片 / WPBS(n=1,m&gt;1) 位片 / WPBP(n&gt;1,m&gt;1) 全并行。<br>记：W字 B位 S串 P并。"},{"q":"汉德勒分类法怎么表示？","kw":["汉德勒","handler","三元组","cray","illiac","kdw"],"mi":1,"li":4,"a":"用三元组 <b>t(k,d,w)</b>：k=控制部件数，d=处理部件数，w=位宽（基本逻辑线路套数）。<br>Cray-1 = <b>(1, 12×8, 64)</b>；ILLIAC-Ⅳ = <b>(1, 64, 64)</b>。"},{"q":"Amdahl 定律的公式是什么？","kw":["amdahl","阿姆达尔","加速比","公式","fe","re","sp"],"mi":2,"li":1,"a":"加速比：<b>Sp = Te / T0</b><br>改进后总时间：<b>T0 = Te × (1 − fe + fe/re)</b><br>结论式：<b>Sp = 1 / [(1 − fe) + fe/re]</b><br>fe=可改进部分占比(&lt;1)，re=该部分加快倍数(&gt;1)。"},{"q":"Amdahl 定律例题怎么算？","kw":["amdahl例题","fpsqr","加速比例题","算加速比"],"mi":2,"li":1,"a":"例：FPSQR 占 20%、加快 10 倍，FP 占 50%、加快 2 倍。<br>① Sp=1/[(1−0.2)+0.2/10]=1/0.82≈<b>1.22</b><br>② Sp=1/[(1−0.5)+0.5/2]=1/0.75≈<b>1.33</b><br>②更好。注意“加快 10 倍”= re=10，不是 0.1。"},{"q":"为什么提高一小部分，系统性能提升不多？","kw":["瓶颈","fe很小","加速比接近1","极限","1/(1-fe)"],"mi":2,"li":1,"a":"这是 Amdahl 定律的结论：<b>fe→0 时 Sp→1</b>（可改进部分太小，改了基本没用）；<b>re→∞ 时 Sp→1/(1−fe)</b>（再怎么加速也追不过不可改进部分）。<br>所以“<b>好钢用在刀刃上</b>”——加速使用频率高、占比大的部件。"},{"q":"什么是程序访问局部性原理？","kw":["局部性","时间局部性","空间局部性","locality"],"mi":2,"li":2,"a":"程序往往重复使用刚用过的数据和指令：<br>• <b>时间局部性</b>：近期访问的代码，不久很可能再次访问（刚用还会再用）。<br>• <b>空间局部性</b>：地址上相邻的代码，可能被连续访问（相邻地址连续用）。<br>这是 Cache、虚拟存储的基础。"},{"q":"计算机系统设计有哪些原则？","kw":["设计原则","三原则","高频部件"],"mi":2,"li":0,"a":"① <b>加速使用频率高的部件</b> ② <b>Amdahl 定律</b> ③ <b>程序访问局部性原理</b>。"},{"q":"系统结构设计的方法和步骤是什么？","kw":["设计方法","由中间开始","自下而上","自上而下","设计步骤"],"mi":2,"li":2,"a":"方法：自下而上（基本不用）、自上而下（适合专用机）、<b>由中间开始（最好）</b>。<br>步骤：<b>需求分析 → 需求说明 → 概念性设计 → 具体设计 → 优化和评价</b>。<br>最终目的：<b>尽可能高的性能价格比</b>。"},{"q":"CPU 时间的公式是什么？","kw":["cpu时间","tcpu","in","cpi","tc","时钟周期"],"mi":3,"li":0,"a":"<b>Tcpu = IN × CPI × Tc</b><br>IN=指令总数，CPI=每条指令平均时钟周期数，Tc=时钟周期（主频 f=1/Tc）。<br>白话：总时间 = 条数 × 每条几个周期 × 每周期多少秒。"},{"q":"CPI 怎么算？","kw":["cpi","加权平均","平均cpi","指令比例"],"mi":3,"li":1,"a":"<b>CPI = Σ(CPIi × 该类指令占比)</b><br>即按各类指令的比例加权平均。<br>例：43%×1 + 21%×2 + 12%×2 + 24%×2 = <b>1.57</b>。"},{"q":"MIPS 和 MFLOPS 是什么？","kw":["mips","mflops","百万条指令","浮点运算"],"mi":3,"li":2,"a":"<b>MIPS</b> = 每秒百万条指令；<b>MFLOPS</b> = 每秒百万次浮点操作。<br>MIPS = IN/(Tcpu×10⁶)；又：MIPS = 主频/(CPI×10⁶)。"},{"q":"计算机发展分哪五代？","kw":["五代","第一代","电子管","晶体管","集成电路","eniac"],"mi":0,"li":0,"a":"电子管→晶体管→集成电路→LSI/VLSI→ULSI/GSI。<br>关键：ENIAC（1946，宾大+陆军，埃克特+莫克利）第一台电子计算机；1955 TRADIC 第一台晶体管计算机（800 只晶体管）；1981 IBM PC（4.77MHz、8088、MS-DOS）。"},{"q":"冯·诺依曼机的五大部件是什么？","kw":["五大部件","输入设备","运算器","控制器","存储器","输出设备"],"mi":4,"li":0,"a":"<b>输入设备、存储器、运算器、控制器、输出设备</b>。<br>连接：输入→运算器→输出；存储器⇄运算器；控制器指挥全部。"},{"q":"冯·诺依曼机的六大特征是什么？","kw":["六大特征","冯诺依曼特征","运算器为中心","程序存储"],"mi":4,"li":0,"a":"① 以运算器为中心 ② 存储器字长固定、顺序线性编址的一维结构 ③ 程序存储（指令和数据都放存储器） ④ 指令按执行顺序存放、顺序控制器指定地址 ⑤ 指令由操作码+地址码组成 ⑥ 数据用二进制表示。"},{"q":"冯·诺依曼机做了哪些改进？","kw":["改进","存储器为中心","堆栈","流水"],"mi":4,"li":1,"a":"① 数据类型增加 ② 指令种类、寻址方式增加 ③ <b>以存储器为中心</b>（原来是运算器为中心） ④ 处理器采用新技术——堆栈、流水等。"},{"q":"这门课的考试怎么考？哪些是重点？","kw":["考试","重点","题型","怎么考","期末","必考"],"mi":null,"li":null,"a":"本课总成绩 = <b>期末 80% + 平时 20%</b>（这是整门课比例，不是本章占比）。本章（2 学时）期末几乎必考：<br>• 概念/选择/填空：7 层结构、系统结构定义、透明性、Flynn 四类、冯诺依曼特征<br>• 名词解释：结构 vs 组成 vs 实现、透明性、局部性<br>• <b>计算（必考）</b>：Amdahl 加速比、CPI / CPU 时间<br>本章要点：层次结构 · 系统结构 · 弗林分类 · CPU 性能；作业 P22 1-7、P23 1-9。"},{"q":"作业是哪几题？","kw":["作业","p22","p23","1-7","1-9"],"mi":null,"li":null,"a":"本章作业：<b>P22 第 1~7 题</b>、<b>P23 第 9 题</b>。"},{"q":"主频和时钟周期是什么关系？","kw":["主频","时钟周期","频率","ghz"],"mi":3,"li":0,"a":"主频 f = 1 / Tc（Tc 是时钟周期）。主频越高，每个时钟周期越短。<br>Tcpu = IN×CPI×Tc = IN×CPI/f，所以主频越高通常越快，但还要看 CPI。"},{"q":"响应时间是什么？","kw":["响应时间","速度","衡量","性能"],"mi":3,"li":0,"a":"响应时间：用户的一个任务从<b>送入计算机</b>处理到<b>得到结果</b>所需的时间。包含磁盘、主存、I/O、CPU、操作系统等时间。常说的“计算机速度”就用响应时间衡量（越短越快）。"},{"q":"数据通路宽度、缓冲技术属于哪个层面？","kw":["数据通路宽度","缓冲技术","专用部件","可靠性技术"],"mi":1,"li":2,"a":"这些是<b>计算机组成</b>（逻辑实现）层面的内容：数据通路宽度、专用部件设置、各功能部件、控制机构组成方式、缓冲技术、可靠性技术的采用。"},{"q":"性能价格比是什么？","kw":["性能价格比","性价比"],"mi":2,"li":2,"a":"<b>性能 / 价格</b>，即“花同样的钱能买到多少性能”。系统设计步骤的最终目的就是获得<b>尽可能高的性能价格比</b>。"},{"q":"什么是指令流、数据流、多倍性？","kw":["指令流","数据流","多倍性","multiplicity"],"mi":1,"li":3,"a":"指令流=指令的传送序列（一串命令）；数据流=数据传送、加工的序列（一批数据）；多倍性=系统性能瓶颈部件上同一执行阶段的指令或数据的最大可能个数。"},{"q":"最大并行度是什么意思？","kw":["最大并行度","并行度"],"mi":1,"li":4,"a":"最大并行度 = 计算机单位时间内能够处理的最大二进制位数。冯氏分类法就是按它来分的。"},{"q":"字片处理和位片处理有什么区别？","kw":["字片","位片","字片处理","位片处理","wsbp","wpbs"],"mi":1,"li":4,"a":"<b>字片处理</b> = WSBP（n&gt;1, m=1，字串位并）；<b>位片处理</b> = WPBS（n=1, m&gt;1，字并位串）。<br>记：字片是“字串位并”，位片是“字并位串”。"},{"q":"为什么说越往上层越“虚拟”？","kw":["虚拟","虚拟机","越上层","抽象"],"mi":0,"li":2,"a":"0~2 级是物理机（真实硬件），3~6 级是虚拟机——它们由软件“造”出来，靠翻译/解释把上层语言变成下层语言来运行。越往上，离“电信号”越远、越抽象，对程序员越方便。"},{"q":"计算机系统由什么构成？","kw":["构成","硬件软件","两部分"],"mi":0,"li":1,"a":"现代计算机系统 = <b>硬件结构 + 软件</b>（应用软件、操作系统等）。从计算问题→算法与数据结构→高级语言→编译/加载→硬件。"}];
+
+function normQ(s){ return String(s).toLowerCase().replace(/[\s，。？！、；：""''（）()【】\[\]…·,.\?!;:'"—\-]/g,""); }
+function qBigrams(s){ const set=new Set(); for(let i=0;i<s.length-1;i++) set.add(s.slice(i,i+2)); return set; }
+function searchQA(query){
+  const u=normQ(query); if(!u) return [];
+  const ub=qBigrams(u);
+  return QA_BANK.map(item=>{
+    let score=0;
+    (item.kw||[]).forEach(k=>{ const nk=normQ(k); if(nk && u.includes(nk)) score+=4; });
+    const qb=qBigrams(normQ(item.q+item.a));
+    let ov=0; ub.forEach(b=>{ if(qb.has(b)) ov++; });
+    score += ov*0.6;
+    if(normQ(item.q).includes(u)) score+=3;
+    return {item,score};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3);
+}
+function renderQA(){
+  const chips=["什么是计算机系统结构？","透明性是什么意思？","结构、组成、实现怎么区分？","Flynn 分四类是哪四类？","Amdahl 公式怎么用？","CPI 怎么算？","冯诺依曼六大特征是什么？","考试会怎么考？"];
+  $("#app").innerHTML = `<div class="qa-wrap">
+    <div class="pcard">
+      <h3>💬 遇到不懂的，直接问我</h3>
+      <p class="sub">用大白话打字问（例：“Amdahl 公式怎么用”“结构组成区别”），我从本章知识里找答案；找不到就换个说法，或回聊天里问我本人。</p>
+      <div class="qa-search">
+        <input id="qaInput" placeholder="输入你的问题，例如：加速比怎么算？" autocomplete="off">
+        <button class="btn primary" id="qaBtn">📚 查知识库</button>
+        <button class="btn" id="qaAiBtn" style="background:#0ea5a4;color:#fff;white-space:nowrap">🧠 问 AI</button>
+      </div>
+      <div class="sub" id="qaStatus" style="margin-top:6px">在线服务：检测中…</div>
+      <div class="chips" id="qaChips">${chips.map(q=>`<span class="chip" data-q="${esc(q)}">${esc(q)}</span>`).join("")}</div>
+    </div>
+    <div id="qaOut"></div>
+  </div>`;
+  const input=$("#qaInput");
+  const run=()=>{ const v=input.value.trim(); if(v) showQA(v); else input.focus(); };
+  $("#qaBtn").addEventListener("click", run);
+  $("#qaAiBtn").addEventListener("click", ()=>{ const v=input.value.trim(); if(v) askAI(v); else input.focus(); });
+  input.addEventListener("keydown", e=>{ if(e.key==="Enter") run(); });
+  document.querySelectorAll("#qaChips .chip").forEach(c=>{
+    c.addEventListener("click", ()=>{ input.value=c.dataset.q; showQA(c.dataset.q); });
+  });
+  const st=$("#qaStatus");
+  fetch(API_BASE+"/api/health").then(r=>r.json()).then(d=>{
+    st.innerHTML = d.hasKey ? "🟢 在线服务已连接，点「🧠 问 AI」可问任意问题" : "🟡 在线服务已启动但未填 API Key（见 答疑服务/config.json）";
+  }).catch(()=>{
+    st.innerHTML = "⚪ 在线服务未启动——要用「问 AI」，请双击 <b>启动答疑服务.bat</b>；离线「查知识库」不受影响。";
+  });
+  input.focus();
+}
+function showQA(query){
+  const out=$("#qaOut"); const res=searchQA(query);
+  if(!res.length){
+    out.innerHTML=`<div class="qa-result"><div class="qa-none">😅 本章知识库里没找到直接答案。<br>换个说法（例：“透明性”“CPI”“Flynn”“加速比”）再试，或者回聊天里问我。</div></div>`;
+    return;
+  }
+  out.innerHTML = res.map(({item})=>{
+    const foot = item.mi!=null ? `<div class="qa-foot"><a data-qa-go="${item.mi}-${item.li}">去学这一节 →</a></div>` : "";
+    return `<div class="qa-result"><div class="qa-q">❓ ${esc(item.q)}</div><div class="qa-a">${item.a}</div>${foot}</div>`;
+  }).join("");
+  document.querySelectorAll("[data-qa-go]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const [mi,li]=el.dataset.qaGo.split("-").map(Number);
+      state.mi=mi; state.li=li; state.step=0; state.tab="lesson"; save(); render(); scrollTop();
+    });
+  });
+}
+
+/* ============ 在线 AI 答疑 ============ */
+const API_BASE = (typeof location!=="undefined" && location.protocol==="file:") ? "http://127.0.0.1:8765" : "";
+let qaHistory = [];
+function fmtMd(s){
+  let t = esc(s);
+  t = t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
+  t = t.replace(/\n/g, "<br>");
+  return t;
+}
+async function askAI(query){
+  const out = $("#qaOut");
+  out.innerHTML = `<div class="qa-result"><div class="qa-q">❓ ${esc(query)}</div><div class="qa-a" id="aiAns">🧠 正在思考…</div></div>`;
+  qaHistory.push({role:"user", content:query});
+  try{
+    const r = await fetch(API_BASE+"/api/chat", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ question:query, history:qaHistory.slice(-8), scope:"ch1" })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error==="no_key" ? "还没填 API Key（见 答疑服务/config.json）" : (d.message||d.error||("HTTP "+r.status)));
+    const ans = d.answer || "（空回答）";
+    qaHistory.push({role:"assistant", content:ans});
+    const el = $("#aiAns"); if(el) el.innerHTML = fmtMd(ans);
+  }catch(e){
+    const el = $("#aiAns");
+    if(el) el.innerHTML = "⚠️ 连不上在线服务：" + esc(e.message||e) + "<br><br>请确认：① 双击运行了 <b>启动答疑服务.bat</b>；② 已把 DeepSeek API Key 填进 <b>答疑服务/config.json</b>；③ 网络正常。";
+  }
+}
+
+/* ============ 悬浮 AI 答疑窗 ============ */
+function mdHtml(s){
+  let t = esc(s);
+  // 去 LaTeX 标记/命令，避免聊天窗里出现一堆反斜杠
+  t = t.replace(/\\\[|\\\]|\\\(|\\\)|\$/g, "");
+  t = t.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "$1/$2");
+  t = t.replace(/\\boxed\{([^{}]*)\}/g, "$1");
+  t = t.replace(/\\times/g, "×").replace(/\\cdot/g, "·").replace(/\\approx/g, "≈");
+  t = t.replace(/\\to/g, "→").replace(/\\leq|\\le\b/g, "≤").replace(/\\geq|\\ge\b/g, "≥");
+  t = t.replace(/\\infty/g, "∞").replace(/\\sum/g, "Σ").replace(/\\pm/g, "±");
+  t = t.replace(/\\quad|\\qquad|\\,|\\;|\\!/g, " ");
+  // 标题号 / 分隔线
+  t = t.replace(/^#{1,6}\s*/gm, "");
+  t = t.replace(/^---+$/gm, "");
+  // 行内格式
+  t = t.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
+  t = t.replace(/\n/g, "<br>");
+  return t;
+}
+function initQAWidget(){
+  if($("#qaFab")) return;
+  const fab = document.createElement("div");
+  fab.id = "qaFab"; fab.className = "qa-fab"; fab.title = "问 AI（悬浮答疑）";
+  fab.innerHTML = '<span class="qa-fab-ico">💬</span><span class="qa-fab-txt">问 AI</span>';
+  const panel = document.createElement("div");
+  panel.id = "qaPanel"; panel.className = "qa-panel";
+  panel.setAttribute("aria-hidden","true");
+  panel.innerHTML = [
+    '<div class="qa-head">',
+      '<div class="qa-head-t"><span class="qa-dot"></span>鲸鱼老师 · 一对一答疑</div>',
+      '<div class="qa-head-btns"><button id="qaClear" title="清空对话">🗑</button><button id="qaClose" title="关闭">✕</button></div>',
+    '</div>',
+    '<div class="qa-msgs" id="qaMsgs"></div>',
+    '<div class="qa-inputbar">',
+      '<textarea id="qaText" rows="2" placeholder="用大白话问，例如：加速比怎么算？（Enter 发送 / Shift+Enter 换行）"></textarea>',
+      '<div class="qa-btns"><button class="qa-mini" id="qaSendKB">📚 知识库</button><button class="qa-send" id="qaSendAI">🧠 问 AI</button></div>',
+    '</div>',
+    '<div class="qa-status" id="qaStatus2">检测在线服务…</div>'
+  ].join("");
+  document.body.appendChild(fab);
+  document.body.appendChild(panel);
+
+  const msgs = $("#qaMsgs");
+  function scrollMsgs(){ msgs.scrollTop = msgs.scrollHeight; }
+  function addMsg(role, html, rawText, question){
+    const d = document.createElement("div");
+    d.className = "msg " + role;
+    d.innerHTML = '<div class="who">' + (role==="user" ? "你" : "鲸鱼老师") + '</div><div class="bubble">' + html + '</div>';
+    if(role==="ai" && rawText){
+      const b = document.createElement("button");
+      b.className = "msg-ks"; b.textContent = "📚 知识补充";
+      b.addEventListener("click", ()=>{ try{ openKs(rawText); }catch(e){} });
+      d.appendChild(b);
+      const nb = document.createElement("button");
+      nb.className = "msg-note"; nb.textContent = "📌 存为笔记";
+      nb.addEventListener("click", ()=>{
+        newNote({ q: question || "", a: rawText, title: (question || "").slice(0, 50) });
+        nb.textContent = "✅ 已存"; nb.disabled = true;
+        try{
+          openKs();
+          const tab = document.querySelector('#ksDrawer .ks-tabb button[data-kstab="notes"]');
+          if(tab) tab.click();
+          renderNotes();
+        }catch(e){}
+      });
+      d.appendChild(nb);
+    }
+    msgs.appendChild(d); scrollMsgs(); return d;
+  }
+  function addTyping(){
+    const d = document.createElement("div");
+    d.className = "msg ai typing";
+    d.innerHTML = '<div class="who">鲸鱼老师</div><div class="bubble"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div>';
+    msgs.appendChild(d); scrollMsgs(); return d;
+  }
+  function openPanel(){ panel.classList.add("open"); panel.setAttribute("aria-hidden","false"); setTimeout(()=>{ var t=$("#qaText"); if(t) t.focus(); }, 60); }
+  function closePanel(){ panel.classList.remove("open"); panel.setAttribute("aria-hidden","true"); }
+  fab.addEventListener("click", ()=>{ panel.classList.contains("open") ? closePanel() : openPanel(); });
+  $("#qaClose").addEventListener("click", closePanel);
+  $("#qaClear").addEventListener("click", ()=>{ msgs.innerHTML=""; qaHistory=[]; addMsg("ai","已清空，重新开始吧 👋"); });
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape") closePanel(); });
+
+  /* —— 拖动 & 缩放 —— */
+  const headEl = panel.querySelector(".qa-head");
+  const resizer = document.createElement("div");
+  resizer.className = "qa-resizer";
+  resizer.title = "拖动调整大小";
+  panel.appendChild(resizer);
+  const GEOM_KEY = "dsh_ch1_qa_geom";
+  function isMobile(){ return window.matchMedia("(max-width: 560px)").matches; }
+  function applyGeom(g){
+    if(!g) return;
+    panel.style.left = g.left + "px"; panel.style.top = g.top + "px";
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+    panel.style.width = g.width + "px"; panel.style.height = g.height + "px";
+  }
+  function saveGeom(){
+    if(isMobile()) return;
+    const r = panel.getBoundingClientRect();
+    try{ localStorage.setItem(GEOM_KEY, JSON.stringify({left:r.left, top:r.top, width:r.width, height:r.height})); }catch(e){}
+  }
+  try{ const g = JSON.parse(localStorage.getItem(GEOM_KEY) || "null"); if(g) applyGeom(g); }catch(e){}
+
+  let drag = null;
+  headEl.addEventListener("pointerdown", e=>{
+    if(isMobile() || e.target.closest("button")) return;
+    const r = panel.getBoundingClientRect();
+    panel.style.left = r.left + "px"; panel.style.top = r.top + "px";
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    headEl.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  headEl.addEventListener("pointermove", e=>{
+    if(!drag) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    let x = e.clientX - drag.dx, y = e.clientY - drag.dy;
+    x = Math.max(0, Math.min(window.innerWidth - w, x));
+    y = Math.max(0, Math.min(window.innerHeight - h, y));
+    panel.style.left = x + "px"; panel.style.top = y + "px";
+  });
+  headEl.addEventListener("pointerup", ()=>{ if(drag){ drag = null; saveGeom(); } });
+  headEl.addEventListener("pointercancel", ()=>{ drag = null; saveGeom(); });
+
+  let rz = null;
+  resizer.addEventListener("pointerdown", e=>{
+    if(isMobile()) return;
+    const r = panel.getBoundingClientRect();
+    rz = { x: e.clientX, y: e.clientY, w: r.width, h: r.height };
+    resizer.setPointerCapture(e.pointerId);
+    e.preventDefault(); e.stopPropagation();
+  });
+  resizer.addEventListener("pointermove", e=>{
+    if(!rz) return;
+    const w = Math.max(320, Math.min(window.innerWidth - 20, rz.w + (e.clientX - rz.x)));
+    const h = Math.max(300, Math.min(window.innerHeight - 20, rz.h + (e.clientY - rz.y)));
+    panel.style.width = w + "px"; panel.style.height = h + "px";
+  });
+  resizer.addEventListener("pointerup", ()=>{ if(rz){ rz = null; saveGeom(); } });
+  resizer.addEventListener("pointercancel", ()=>{ rz = null; saveGeom(); });
+
+
+  fetch(API_BASE+"/api/health").then(r=>r.json()).then(d=>{
+    $("#qaStatus2").innerHTML = d.hasKey ? "🟢 在线服务已连接" : "🟡 服务已启动但未配 API Key";
+  }).catch(()=>{ $("#qaStatus2").innerHTML = "⚪ 在线服务未启动（双击 启动答疑服务.bat 可用）；知识库不受影响"; });
+
+  async function sendAI(){
+    const q = $("#qaText").value.trim(); if(!q) return;
+    $("#qaText").value = "";
+    addMsg("user", mdHtml(q));
+    qaHistory.push({role:"user", content:q});
+    const t = addTyping();
+    try{
+      const r = await fetch(API_BASE+"/api/chat", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question:q, history:qaHistory.slice(-8), scope:"ch1"}) });
+      const d = await r.json();
+      if(!r.ok) throw new Error(d.error==="no_key" ? "还没填 API Key（见 答疑服务/config.json）" : (d.message||d.error||("HTTP "+r.status)));
+      const ans = d.answer || "（空回答）";
+      qaHistory.push({role:"assistant", content:ans});
+      t.remove(); addMsg("ai", mdHtml(ans), ans, q);
+    }catch(e){
+      t.remove();
+      addMsg("ai", "⚠️ 连不上在线服务：" + esc(e.message||e) + "<br><br>① 双击 <b>启动答疑服务.bat</b>；② 确认 Key 已配；③ 网络正常。也可以先点「📚 知识库」。");
+    }
+  }
+  function sendKB(){
+    const q = $("#qaText").value.trim(); if(!q) return;
+    $("#qaText").value = "";
+    addMsg("user", mdHtml(q));
+    const res = searchQA(q);
+    if(!res.length){
+      addMsg("ai", "😅 本章知识库没找到直接答案。换个说法（如“透明性”“CPI”“Flynn”）再试，或点「🧠 问 AI」在线问。");
+      return;
+    }
+    res.forEach(({item})=>{
+      let html = item.a;
+      if(item.mi!=null) html += '<div class="qa-foot"><a class="qa-go" data-mi="' + item.mi + '" data-li="' + item.li + '">去学这一节 →</a></div>';
+      const d = addMsg("ai", html, item.a, q);
+      const link = d.querySelector(".qa-go");
+      if(link) link.addEventListener("click", ()=>{
+        state.mi = Number(link.dataset.mi); state.li = Number(link.dataset.li); state.step = 0; state.tab = "lesson"; save(); render(); scrollTop(); closePanel();
+      });
+    });
+  }
+  $("#qaSendAI").addEventListener("click", sendAI);
+  $("#qaSendKB").addEventListener("click", sendKB);
+  $("#qaText").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendAI(); } });
+  addMsg("ai", "👋 我是鲸鱼老师，开始吧！哪里卡住直接问：<br>• 「🧠 问 AI」：联网问，什么都能答<br>• 「📚 知识库」：离线、本章范围、秒回");
+}
+
+/* ============ 知识补充（右侧抽屉） ============ */
+let ksState = { related: [] };
+function ensureKsDrawer(){
+  if(document.getElementById("ksDrawer")) return;
+  const bd = document.createElement("div"); bd.id="ksBackdrop"; bd.className="ks-backdrop2";
+  const dr = document.createElement("div"); dr.id="ksDrawer"; dr.className="ks-drawer";
+  dr.innerHTML = [
+    '<div class="ks-dhead"><div class="t">📚 知识补充</div><button class="x" id="ksClose2" title="关闭">✕</button></div>',
+    '<div class="ks-tabb"><button data-kstab="know" class="active">📖 知识点索引</button><button data-kstab="notes">📝 我的笔记</button></div>',
+    '<div class="ks-dbody">',
+      '<div id="ksKnowPane"><input id="ksSearch" class="ks-search" placeholder="搜索知识点，如：层次结构 / Flynn / Amdahl"><div id="ksList"></div></div>',
+      '<div id="ksNotesPane" style="display:none"><div class="note-toolbar"><button class="ks-addnote" id="ksAddNote">＋ 新建笔记</button><button class="ks-addnote" id="ksExportNotes">导出</button><label class="ks-addnote" style="display:inline-block">导入<input type="file" id="ksImportNotes" accept="application/json" hidden></label></div><div id="ksNoteList"></div></div>',
+    '</div>'
+  ].join("");
+  document.body.appendChild(bd); document.body.appendChild(dr);
+  bd.addEventListener("click", closeKs);
+  $("#ksClose2").addEventListener("click", closeKs);
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeKs(); });
+  document.querySelectorAll("#ksDrawer .ks-tabb button").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      document.querySelectorAll("#ksDrawer .ks-tabb button").forEach(x=>x.classList.toggle("active", x===b));
+      const tab = b.dataset.kstab;
+      $("#ksKnowPane").style.display = tab==="know" ? "" : "none";
+      $("#ksNotesPane").style.display = tab==="notes" ? "" : "none";
+      if(tab==="notes") renderNotes();
+    });
+  });
+  $("#ksSearch").addEventListener("input", renderKsKnow);
+  $("#ksAddNote").addEventListener("click", addNote);
+  $("#ksExportNotes").addEventListener("click", exportNotes);
+  $("#ksImportNotes").addEventListener("change", importNotes);
+}
+function ksEntryHtml(it){
+  const go = it.mi!=null ? '<span class="ks-go" data-mi="'+it.mi+'" data-li="'+it.li+'">去学这一节 →</span>' : "";
+  return '<details class="ks-entry"><summary>'+esc(it.q)+'</summary><div class="ans">'+it.a+go+'</div></details>';
+}
+function renderKsKnow(){
+  ensureKsDrawer();
+  const q = ($("#ksSearch") ? $("#ksSearch").value : "").trim().toLowerCase();
+  const match = it => !q || (it.q+" "+(it.kw||[]).join(" ")+" "+it.a).toLowerCase().includes(q);
+  let html = "";
+  if(!q && ksState.related && ksState.related.length){
+    html += '<div class="ks-group">与刚才的回答相关</div>';
+    ksState.related.forEach(it=> html += ksEntryHtml(it));
+  }
+  const groups = {};
+  QA_BANK.filter(match).forEach(it=>{ const k = it.mi!=null ? it.mi : "x"; (groups[k]=groups[k]||[]).push(it); });
+  const keys = Object.keys(groups).sort((a,b)=> a==="x" ? 1 : b==="x" ? -1 : Number(a)-Number(b));
+  keys.forEach(k=>{
+    const title = k==="x" ? "其他" : (CURRICULUM[k] ? CURRICULUM[k].icon+" "+CURRICULUM[k].title : "其他");
+    html += '<div class="ks-group">'+esc(title)+'</div>';
+    groups[k].forEach(it=> html += ksEntryHtml(it));
+  });
+  if(!html) html = '<div class="ks-none">没有匹配的知识点，换个关键词试试。</div>';
+  $("#ksList").innerHTML = html;
+  document.querySelectorAll("#ksList .ks-go").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const mi = Number(el.dataset.mi), li = Number(el.dataset.li);
+      state.mi = mi; state.li = li; state.step = 0; state.tab = "lesson"; save(); render(); scrollTop(); closeKs();
+    });
+  });
+}
+/* ===== 统一笔记（跨章节共享） ===== */
+const NOTES_KEY = "dsh_notes_all_v1";
+const LEGACY_KEYS = ["dsh_ch1_notes_v2","dsh_ch2_notes_v2","dsh_ch3_notes_v2","dsh_ch4_notes_v2","dsh_ch5_notes_v2"];
+function chLabel(ch){ return ({ch1:"第一章",ch2:"第二章",ch3:"第三章",ch4:"第四章",ch5:"第五章"})[ch] || "笔记"; }
+function loadNotes(){
+  let arr = [];
+  try{ arr = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]"); }catch(e){ arr = []; }
+  if(!Array.isArray(arr)) arr = [];
+  let changed = false;
+  LEGACY_KEYS.forEach((k, i) => {
+    try{
+      const old = JSON.parse(localStorage.getItem(k) || "[]");
+      if(Array.isArray(old)) old.forEach(o => {
+        if(typeof o === "string") o = { content: o, updatedAt: Date.now() };
+        const id = o.id || ("legacy-" + k + "-" + (o.updatedAt || Date.now()) + "-" + Math.random().toString(36).slice(2,5));
+        if(arr.some(x => x.id === id)) return;
+        arr.push({ id: id, ch: "ch" + (i + 1), title: o.title || "", content: o.content || "", q: o.q || "", a: o.a || "", updatedAt: o.updatedAt || Date.now() });
+        changed = true;
+      });
+    }catch(e){}
+  });
+  if(changed){ try{ localStorage.setItem(NOTES_KEY, JSON.stringify(arr)); }catch(e){} }
+  return arr;
+}
+function saveNotes(arr){ try{ localStorage.setItem(NOTES_KEY, JSON.stringify(arr)); }catch(e){} }
+function newNote(extra){
+  const arr = loadNotes();
+  const n = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), ch: CHAPTER_ID, title: "", content: "", q: "", a: "", updatedAt: Date.now() }, extra || {});
+  arr.unshift(n); saveNotes(arr); return n;
+}
+function updateNote(id, patch){
+  const arr = loadNotes(); const it = arr.find(x => x.id === id);
+  if(it){ Object.assign(it, patch); it.updatedAt = Date.now(); saveNotes(arr); }
+}
+function deleteNote(id){ saveNotes(loadNotes().filter(x => x.id !== id)); }
+function addNote(){
+  const n = newNote({});
+  renderNotes();
+  setTimeout(()=>{ openNoteModal(n.id); }, 0);
+}
+function exportNotes(){
+  const blob = new Blob([JSON.stringify(loadNotes(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "笔记备份-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+}
+function importNotes(e){
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const incoming = JSON.parse(r.result);
+      if(!Array.isArray(incoming)) throw new Error("格式不对");
+      const arr = loadNotes();
+      incoming.forEach(o => {
+        if(!o || !o.id) return;
+        const i = arr.findIndex(x => x.id === o.id);
+        if(i >= 0) arr[i] = Object.assign({}, arr[i], o); else arr.push(o);
+      });
+      saveNotes(arr); renderNotes();
+      alert("已导入 " + incoming.length + " 条笔记");
+    }catch(err){ alert("导入失败：" + err.message); }
+    e.target.value = "";
+  };
+  r.readAsText(f);
+}
+function renderNotes(){
+  const list = $("#ksNoteList"); if(!list) return;
+  const arr = loadNotes();
+  if(!arr.length){ list.innerHTML = '<div class="ks-none">还没有笔记。点「＋ 新建笔记」，或在 AI 回答旁点「📌 存为笔记」。</div>'; return; }
+  list.innerHTML = arr.map(n => {
+    const title = n.title || n.q || (n.content || "").replace(/<[^>]+>/g, " ").trim().slice(0, 40) || "未命名笔记";
+    const prev = (n.content || "").replace(/<[^>]+>/g, " ").trim().slice(0, 90) || (n.a ? "AI：" + (n.a || "").replace(/<[^>]+>/g, " ").trim().slice(0, 70) : "（空）");
+    return '<div class="note-card" data-id="' + n.id + '">'
+      + '<div class="note-top"><span class="note-tag">' + esc(chLabel(n.ch)) + '</span><span class="note-time">' + new Date(n.updatedAt).toLocaleString() + '</span></div>'
+      + '<div class="note-title">' + esc(title) + '</div>'
+      + '<div class="note-preview">' + esc(prev) + '</div>'
+      + '<div class="note-acts"><button data-act="open">🔍 放大 / 编辑</button><button data-act="del">删除</button></div>'
+      + '</div>';
+  }).join("");
+  list.querySelectorAll(".note-card").forEach(card => {
+    const id = card.dataset.id;
+    card.querySelector('[data-act="open"]').addEventListener("click", ()=>openNoteModal(id));
+    card.querySelector('[data-act="del"]').addEventListener("click", ()=>{ if(confirm("删除这条笔记？")){ deleteNote(id); renderNotes(); } });
+  });
+}
+let curNoteId = null;
+function ensureNoteModal(){
+  if($("#noteModal")) return;
+  const m = document.createElement("div"); m.id = "noteModal"; m.className = "note-modal";
+  m.innerHTML = '<div class="nm-box">'
+    + '<div class="nm-head"><div class="nm-t">📝 编辑笔记</div><div class="nm-hbtns"><button id="nmClose">✕</button></div></div>'
+    + '<input id="nmTitle" class="nm-title" placeholder="标题（可空）">'
+    + '<div class="nm-meta" id="nmMeta"></div>'
+    + '<div class="nm-qa" id="nmQA"></div>'
+    + '<div class="nm-tools"><span class="nm-tools-l">荧光笔：</span>'
+    + '<button data-hl="#fff59d" style="background:#fff59d">黄</button>'
+    + '<button data-hl="#a7f3d0" style="background:#a7f3d0">绿</button>'
+    + '<button data-hl="#bfdbfe" style="background:#bfdbfe">蓝</button>'
+    + '<button data-hl="#fecaca" style="background:#fecaca">红</button>'
+    + '<button data-hl="">清除</button>'
+    + '<button id="nmInsertA">把 AI 回答插入正文</button></div>'
+    + '<div id="nmEditor" class="nm-editor" contenteditable="true" spellcheck="false"></div>'
+    + '<div class="nm-foot"><button id="nmSave" class="nm-save">保存</button><button id="nmDel" class="nm-del">删除</button><button id="nmCancel">取消</button></div>'
+    + '</div>';
+  document.body.appendChild(m);
+  m.addEventListener("click", e => { if(e.target === m) closeNoteModal(); });
+  $("#nmClose").addEventListener("click", closeNoteModal);
+  $("#nmCancel").addEventListener("click", closeNoteModal);
+  $("#nmSave").addEventListener("click", saveNoteModal);
+  $("#nmDel").addEventListener("click", ()=>{ if(curNoteId && confirm("删除这条笔记？")){ deleteNote(curNoteId); renderNotes(); closeNoteModal(); } });
+  m.querySelectorAll("[data-hl]").forEach(b => {
+    b.addEventListener("mousedown", e => e.preventDefault());
+    b.addEventListener("click", () => {
+      const ed = $("#nmEditor"); if(!ed) return;
+      ed.focus();
+      const color = b.dataset.hl;
+      try{
+        if(color) document.execCommand("hiliteColor", false, color);
+        else document.execCommand("removeFormat", false, null);
+      }catch(e){}
+    });
+  });
+  $("#nmInsertA").addEventListener("click", ()=>{
+    const it = loadNotes().find(x => x.id === curNoteId);
+    if(!it || !it.a){ alert("这条笔记没有 AI 回答可插入"); return; }
+    const ed = $("#nmEditor");
+    ed.innerHTML += '<div class="nm-quote">' + esc((it.a || "").replace(/<[^>]+>/g, " ")) + '</div>';
+    ed.focus();
+  });
+}
+function openNoteModal(id){
+  const it = loadNotes().find(x => x.id === id); if(!it) return;
+  ensureNoteModal(); curNoteId = id;
+  $("#nmTitle").value = it.title || "";
+  $("#nmMeta").innerHTML = '<span class="note-tag">' + esc(chLabel(it.ch)) + '</span> <span>' + new Date(it.updatedAt).toLocaleString() + '</span>';
+  $("#nmQA").innerHTML = (it.q ? '<div class="nm-q"><b>我的问题：</b>' + esc(it.q) + '</div>' : '')
+    + (it.a ? '<div class="nm-a"><b>AI 回答：</b>' + esc((it.a || "").replace(/<[^>]+>/g, " ")) + '</div>' : '');
+  $("#nmEditor").innerHTML = it.content || "";
+  $("#noteModal").classList.add("open");
+}
+function closeNoteModal(){ const m = $("#noteModal"); if(m) m.classList.remove("open"); curNoteId = null; }
+function saveNoteModal(){
+  if(!curNoteId) return;
+  const title = $("#nmTitle").value.trim();
+  const content = $("#nmEditor").innerHTML;
+  updateNote(curNoteId, { title: title, content: content });
+  renderNotes(); closeNoteModal();
+}
+
+function openKs(rawText){
+  ensureKsDrawer();
+  ksState.related = rawText ? searchQA(rawText).map(x=>x.item) : [];
+  document.querySelectorAll("#ksDrawer .ks-tabb button").forEach(x=>x.classList.toggle("active", x.dataset.kstab==="know"));
+  $("#ksKnowPane").style.display = ""; $("#ksNotesPane").style.display = "none";
+  $("#ksSearch").value = "";
+  renderKsKnow();
+  document.getElementById("ksDrawer").classList.add("open");
+  document.getElementById("ksBackdrop").classList.add("open");
+}
+function closeKs(){
+  const d = document.getElementById("ksDrawer"), b = document.getElementById("ksBackdrop");
+  if(d) d.classList.remove("open");
+  if(b) b.classList.remove("open");
+}
+
+/* ============ 动画演示（做题方法） ============ */
+function renderDemo(step){
+  const cfg = Object.assign({}, step);
+  const encoded = encodeURIComponent(JSON.stringify(cfg));
+  return `<div class="demo" data-demo="${step.kind}" data-cfg="${encoded}">
+    <div class="demo-title">🎬 演示：${esc(step.title || "跟着动画看一遍")}</div>
+    <div class="demo-stage"></div>
+    <div class="demo-ctl"><button class="d-play">▶ 播放</button><button class="d-reset">↺ 重置</button></div>
+  </div>`;
+}
+function initDemos(){
+  document.querySelectorAll("[data-demo]").forEach(el=>{
+    if(el._init) return; el._init = true;
+    let cfg = {};
+    try{ cfg = JSON.parse(decodeURIComponent(el.dataset.cfg)); }catch(e){}
+    const stage = el.querySelector(".demo-stage");
+    const play = el.querySelector(".d-play");
+    const reset = el.querySelector(".d-reset");
+    if(el.dataset.demo === "amdahl") buildAmdahl(stage, cfg, play, reset);
+    else if(el.dataset.demo === "cpi") buildCpi(stage, cfg, play, reset);
+    else if(el.dataset.demo === "huffman") buildHuffman(stage, cfg, play, reset);
+  });
+}
+function buildAmdahl(stage, cfg, play, reset){
+  const fe = cfg.fe != null ? cfg.fe : 0.2;
+  const re = cfg.re != null ? cfg.re : 10;
+  const after = (1-fe) + fe/re;
+  const sp = 1/after;
+  stage.innerHTML = `<div class="demo-row"><span class="demo-lb">改进前</span><div class="demo-track"><div class="demo-seg" style="width:${fe*100}%;background:#fca5a5">可改进 ${(fe*100).toFixed(0)}%</div><div class="demo-seg" style="width:${(1-fe)*100}%;background:#bfdbfe">不可改进 ${((1-fe)*100).toFixed(0)}%</div></div></div>
+  <div class="demo-row"><span class="demo-lb">改进后</span><div class="demo-track"><div class="demo-seg" id="da-fe" style="width:${fe*100}%;background:#fca5a5;transition:width .8s">${(fe*100).toFixed(0)}%</div><div class="demo-seg" style="width:${(1-fe)*100}%;background:#bfdbfe">${((1-fe)*100).toFixed(0)}%</div></div></div>
+  <div class="demo-log">改进后总时间 = (1−fe) + fe/re = ${after.toFixed(4)}；Sp = 1/总时间 ≈ <b>${sp.toFixed(3)}</b>。看：可改进部分从 ${(fe*100).toFixed(0)}% 缩到 ${(fe/re*100).toFixed(1)}%，但不可改进的 ${((1-fe)*100).toFixed(0)}% 纹丝不动——这就是 Amdahl 的天花板。</div>`;
+  const seg = stage.querySelector("#da-fe");
+  play.addEventListener("click", ()=>{ seg.style.width = (fe/re*100) + "%"; seg.textContent = (fe/re*100).toFixed(1) + "%"; play.disabled = true; });
+  reset.addEventListener("click", ()=>{ seg.style.transition = "none"; seg.style.width = fe*100 + "%"; seg.textContent = (fe*100).toFixed(0) + "%"; void seg.offsetWidth; seg.style.transition = "width .8s"; play.disabled = false; });
+}
+function buildCpi(stage, cfg, play, reset){
+  const items = cfg.items || [];
+  const cpi = items.reduce((s,it)=>s + it.p*it.cpi, 0);
+  const colors = ["#c7d2fe","#a7f3d0","#fde68a","#fecaca","#ddd6fe"];
+  stage.innerHTML = `<div class="demo-track" style="height:34px">${items.map((it,i)=>`<div class="demo-seg" style="width:${it.p*100}%;background:${colors[i%5]}">${esc(it.label)} ${(it.p*100).toFixed(0)}%×${it.cpi}</div>`).join("")}</div>
+  <div class="demo-log">CPI = Σ 比例×CPI = ${items.map(it=>`${it.p}×${it.cpi}`).join(" + ")} = <b>${cpi.toFixed(2)}</b></div>`;
+}
+function buildHuffman(stage, cfg, play, reset){
+  const freqs = (cfg.freqs || []).map((f,i)=>({id:i,label:f.label||("I"+(i+1)),p:f.p}));
+  const base = freqs.map(f=>({id:f.id,label:f.label,p:f.p,children:null}));
+  let cur = base.map(n=>Object.assign({}, n));
+  let stepIdx = 0, timer = null;
+  stage.innerHTML = `<div class="demo-list"></div><div class="demo-log">点“播放”，看每次合并“当前最小的两个”。</div>`;
+  const listEl = stage.querySelector(".demo-list");
+  const logEl = stage.querySelector(".demo-log");
+  function draw(hl){
+    const sorted = [...cur].sort((a,b)=>a.p-b.p);
+    listEl.innerHTML = sorted.map(n=>`<div class="demo-row"><div class="demo-bar" data-id="${n.id}" style="width:${Math.max(8,n.p*100)}%">${n.label} ${n.p.toFixed(2)}</div></div>`).join("");
+    if(hl) hl.forEach(id=>{ const b=listEl.querySelector('[data-id="'+id+'"]'); if(b) b.classList.add("hl"); });
+  }
+  function finish(){
+    clearInterval(timer); timer = null;
+    const leaves = [];
+    (function walk(n, code){ if(n.children){ walk(n.children[0], code+"0"); walk(n.children[1], code+"1"); } else { leaves.push({label:n.label, code:code||"0", len:(code||"0").length}); } })(cur[0], "");
+    const avg = leaves.reduce((s,l)=>{ const f=freqs.find(x=>x.label===l.label); return s + (f?f.p:0)*l.len; }, 0);
+    logEl.innerHTML = "✅ 完成！码长：" + leaves.map(l=>l.label+"="+l.len).join("，") + "；平均长度 = <b>" + avg.toFixed(2) + "</b>";
+    play.disabled = true;
+  }
+  function one(){
+    if(cur.length === 1){ finish(); return; }
+    cur.sort((a,b)=>a.p-b.p);
+    const a = cur[0], b = cur[1];
+    draw([a.id,b.id]);
+    logEl.innerHTML = "第 " + (stepIdx+1) + " 步：合并 " + a.label + "(" + a.p.toFixed(2) + ") 与 " + b.label + "(" + b.p.toFixed(2) + ") → " + (a.p+b.p).toFixed(2);
+    stepIdx++;
+    setTimeout(()=>{
+      cur = cur.filter(x=>x!==a && x!==b);
+      cur.push({id:"m"+stepIdx, label:"合", p:a.p+b.p, children:[a,b]});
+      draw();
+      if(cur.length === 1) finish();
+    }, 500);
+  }
+  draw();
+  play.addEventListener("click", ()=>{ if(timer) return; play.disabled = true; timer = setInterval(one, 1400); });
+  reset.addEventListener("click", ()=>{ clearInterval(timer); timer=null; stepIdx=0; cur = base.map(n=>Object.assign({}, n)); play.disabled=false; draw(); logEl.textContent="点“播放”，看每次合并“当前最小的两个”。"; });
+}
+
+/* ============ 动画演示 v2（SVG + 可暂停） ============ */
+function renderDemo(step){
+  const cfg = Object.assign({}, step);
+  const enc = encodeURIComponent(JSON.stringify(cfg));
+  return `<div class="demo2" data-demo2="${enc}">
+    <div class="demo2-title">🎬 ${esc(step.title || "动画演示")}</div>
+    <div class="demo2-stage"></div>
+    <div class="demo2-ctl"></div>
+    <div class="demo2-log"></div>
+  </div>`;
+}
+function initDemos(){
+  document.querySelectorAll("[data-demo2]").forEach(el=>{
+    if(el._init2) return; el._init2 = true;
+    let cfg = {};
+    try{ cfg = JSON.parse(decodeURIComponent(el.dataset.demo2)); }catch(e){}
+    const stage = el.querySelector(".demo2-stage");
+    const ctl = el.querySelector(".demo2-ctl");
+    const log = el.querySelector(".demo2-log");
+    if(cfg.kind === "amdahl") demoAmdahl(stage, ctl, log, cfg);
+    else if(cfg.kind === "cpi") demoCpi(stage, ctl, log, cfg);
+    else if(cfg.kind === "huffman") demoHuffman(stage, ctl, log, cfg);
+  });
+}
+function demoAmdahl(stage, ctl, log, cfg){
+  let fe = cfg.fe != null ? cfg.fe : 0.2;
+  let re = cfg.re != null ? cfg.re : 10;
+  const W = 360, X0 = 58, H = 26;
+  stage.innerHTML = `<svg viewBox="0 0 440 175" class="demo2-svg">
+    <defs>
+      <linearGradient id="d2red" x1="0" x2="1"><stop offset="0" stop-color="#fca5a5"/><stop offset="1" stop-color="#ef4444"/></linearGradient>
+      <linearGradient id="d2blue" x1="0" x2="1"><stop offset="0" stop-color="#bfdbfe"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+    </defs>
+    <text x="0" y="26" font-size="12" fill="#5b6474">改进前</text>
+    <rect x="${X0}" y="12" width="${W}" height="${H}" rx="7" fill="#eef2ff"/>
+    <rect id="a-r1" x="${X0}" y="12" width="${fe*W}" height="${H}" rx="7" fill="url(#d2red)"/>
+    <rect id="a-b1" x="${X0+fe*W}" y="12" width="${(1-fe)*W}" height="${H}" rx="7" fill="url(#d2blue)"/>
+    <text id="a-t1" x="${X0+6}" y="30" font-size="11" fill="#7f1d1d">可改进 ${(fe*100).toFixed(0)}%</text>
+    <text id="a-t1b" x="${X0+fe*W+6}" y="30" font-size="11" fill="#1e3a8a">不可改进 ${((1-fe)*100).toFixed(0)}%</text>
+    <text x="0" y="86" font-size="12" fill="#5b6474">改进后</text>
+    <rect x="${X0}" y="72" width="${W}" height="${H}" rx="7" fill="#eef2ff"/>
+    <rect id="a-r2" x="${X0}" y="72" width="${fe/re*W}" height="${H}" rx="7" fill="url(#d2red)"/>
+    <rect id="a-b2" x="${X0+fe/re*W}" y="72" width="${(1-fe)*W}" height="${H}" rx="7" fill="url(#d2blue)"/>
+    <text id="a-t2" x="${X0+6}" y="90" font-size="11" fill="#7f1d1d">${(fe/re*100).toFixed(1)}%</text>
+    <text id="a-t2b" x="${X0+fe/re*W+6}" y="90" font-size="11" fill="#1e3a8a">不可改进 ${((1-fe)*100).toFixed(0)}%</text>
+    <text id="a-sp" x="${X0}" y="150" font-size="14" fill="#0f172a"></text>
+  </svg>`;
+  ctl.innerHTML = `<div class="demo2-slider">可改进比例 fe <input type="range" min="10" max="90" step="5" value="${fe*100}" id="a-fe"><span id="a-fe-v">${(fe*100).toFixed(0)}%</span></div>
+    <div class="demo2-slider">加快倍数 re <input type="range" min="1" max="10" step="0.5" value="${re}" id="a-re"><span id="a-re-v">${re}x</span></div>
+    <div class="demo2-log" style="margin:0">拖动滑块自己试：re 越大，改进后越短，但不可改进部分永远不动。</div>`;
+  function update(){
+    const after = (1-fe) + fe/re, sp = 1/after;
+    const r1=stage.querySelector("#a-r1"), b1=stage.querySelector("#a-b1"), r2=stage.querySelector("#a-r2"), b2=stage.querySelector("#a-b2");
+    r1.setAttribute("width", fe*W); b1.setAttribute("x", X0+fe*W); b1.setAttribute("width", (1-fe)*W);
+    r2.setAttribute("width", fe/re*W); b2.setAttribute("x", X0+fe/re*W); b2.setAttribute("width", (1-fe)*W);
+    stage.querySelector("#a-t1").textContent = "可改进 "+(fe*100).toFixed(0)+"%";
+    stage.querySelector("#a-t1b").setAttribute("x", X0+fe*W+6); stage.querySelector("#a-t1b").textContent = "不可改进 "+((1-fe)*100).toFixed(0)+"%";
+    stage.querySelector("#a-t2").setAttribute("x", X0+6); stage.querySelector("#a-t2").textContent = (fe/re*100).toFixed(1)+"%";
+    stage.querySelector("#a-t2b").setAttribute("x", X0+fe/re*W+6); stage.querySelector("#a-t2b").textContent = "不可改进 "+((1-fe)*100).toFixed(0)+"%";
+    stage.querySelector("#a-sp").textContent = "Sp = 1 / [(1−fe)+fe/re] = " + sp.toFixed(3);
+    log.innerHTML = `fe=${fe.toFixed(2)}，re=${re}：可改进部分从 ${(fe*100).toFixed(0)}% 缩到 ${(fe/re*100).toFixed(1)}%，不可改进的 ${((1-fe)*100).toFixed(0)}% 不动。<b>Sp ≈ ${sp.toFixed(3)}</b>`;
+  }
+  ctl.querySelector("#a-fe").addEventListener("input", e=>{ fe = Number(e.target.value)/100; ctl.querySelector("#a-fe-v").textContent=(fe*100).toFixed(0)+"%"; update(); });
+  ctl.querySelector("#a-re").addEventListener("input", e=>{ re = Number(e.target.value); ctl.querySelector("#a-re-v").textContent=re+"x"; update(); });
+  update();
+}
+function demoCpi(stage, ctl, log, cfg){
+  const items = cfg.items || [];
+  const cpi = items.reduce((s,it)=>s + it.p*it.cpi, 0);
+  const W = 380, X0 = 30, H = 34;
+  const colors = ["#818cf8","#34d399","#fbbf24","#f87171","#a78bfa"];
+  let html = `<svg viewBox="0 0 440 130" class="demo2-svg"><text x="0" y="18" font-size="12" fill="#5b6474">指令比例 × CPI</text><rect x="${X0}" y="26" width="${W}" height="${H}" rx="8" fill="#eef2ff"/>`;
+  let x = X0;
+  items.forEach((it,i)=>{ const w = it.p*W; html += `<rect x="${x}" y="26" width="${w}" height="${H}" fill="${colors[i%5]}" opacity="0.92"/><text x="${x+5}" y="47" font-size="10.5" fill="#1f2430">${esc(it.label)} ${(it.p*100).toFixed(0)}%×${it.cpi}</text>`; x += w; });
+  html += `<text x="0" y="92" font-size="13" fill="#0f172a">CPI = ${items.map(it=>it.p+"×"+it.cpi).join(" + ")} = ${cpi.toFixed(2)}</text></svg>`;
+  stage.innerHTML = html;
+  ctl.innerHTML = "";
+  log.innerHTML = "把各指令按比例拼成一条：占比大的段越长；CPI 是“占比 × 各自 CPI”的加权和。";
+}
+function demoHuffman(stage, ctl, log, cfg){
+  const freqs = (cfg.freqs || []).map((f,i)=>({id:i,label:f.label||("I"+(i+1)),p:f.p}));
+  let pool = freqs.map(f=>({label:f.label,p:f.p,children:null,step:-1}));
+  const mergeLog = []; let si = 0;
+  while(pool.length > 1){
+    pool.sort((a,b)=>a.p-b.p);
+    const a = pool[0], b = pool[1];
+    const m = {label:"",p:a.p+b.p,children:[a,b],step:si};
+    mergeLog.push({a,b,m}); pool.splice(0,2); pool.push(m); si++;
+  }
+  const root = pool[0];
+  let maxDepth = 0;
+  (function d(n,dep){ maxDepth = Math.max(maxDepth, dep); if(n.children) n.children.forEach(c=>d(c,dep+1)); })(root,0);
+  const gap = 54, y0 = 24, dy = 70;
+  const leafList = [];
+  (function collect(n){ if(!n.children) leafList.push(n); else { collect(n.children[0]); collect(n.children[1]); } })(root);
+  leafList.sort((a,b)=> a.p - b.p || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+  let leafX = 0;
+  leafList.forEach(n=>{ n.x = 40 + leafX*gap; leafX++; n.y = y0 + maxDepth*dy; });
+  (function place(n,dep){ n.dep = dep; if(n.children){ place(n.children[0],dep+1); place(n.children[1],dep+1); n.x = (n.children[0].x + n.children[1].x)/2; n.y = y0 + dep*dy; } })(root,0);
+  const vw = 40 + leafX*gap, vh = y0 + maxDepth*dy + 30;
+  const internals = [];
+  (function w(n){ if(n.children){ internals.push(n); w(n.children[0]); w(n.children[1]); } })(root);
+  internals.sort((a,b)=>a.step-b.step);
+  let svg = `<svg viewBox="0 0 ${vw} ${vh}" class="demo2-svg">`;
+  internals.forEach(n=>{
+    n.children.forEach((c,idx)=>{
+      svg += `<line x1="${n.x}" y1="${n.y}" x2="${c.x}" y2="${c.y}" stroke="#cbd5e1" stroke-width="2" class="huf-hide" data-step="${n.step}"/>`;
+      const mx = (n.x+c.x)/2, my = (n.y+c.y)/2;
+      svg += `<text x="${mx-3}" y="${my-3}" font-size="10" fill="#94a3b8" class="huf-hide" data-step="${n.step}">${idx===0?"0":"1"}</text>`;
+    });
+  });
+  (function leaves(n){ if(!n.children){ svg += `<rect x="${n.x-26}" y="${n.y-13}" width="52" height="26" rx="7" fill="#eef2ff" stroke="#c7d2fe"/><text x="${n.x}" y="${n.y-1}" text-anchor="middle" font-size="10.5" fill="#3730a3" font-weight="700">${n.label}</text><text x="${n.x}" y="${n.y+11}" text-anchor="middle" font-size="9.5" fill="#64748b">${n.p.toFixed(2)}</text>`; } else { leaves(n.children[0]); leaves(n.children[1]); } })(root);
+  internals.forEach(n=>{
+    svg += `<g class="huf-hide" data-step="${n.step}"><circle cx="${n.x}" cy="${n.y}" r="14" fill="#fff" stroke="#818cf8" stroke-width="2"/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" font-size="9.5" fill="#4338ca" font-weight="700">${n.p.toFixed(2)}</text></g>`;
+  });
+  svg += `<text x="0" y="${vh-8}" font-size="10.5" fill="#94a3b8">叶子=指令，圆圈=合并出的节点；边上 0/1 是编码</text></svg>`;
+  stage.innerHTML = svg;
+  ctl.innerHTML = `<button data-act="reset">↺ 重置</button><button data-act="prev">⏮ 上一步</button><button data-act="play">▶ 播放</button><button data-act="next">下一步 ⏭</button><span class="demo2-speed">速度 <button data-speed="0.5">0.5x</button><button data-speed="1" class="on">1x</button><button data-speed="2">2x</button></span>`;
+  let frame = 0, playing = false, timer = null, speed = 1;
+  const total = internals.length;
+  const nm = x => x.label || ("合" + x.p.toFixed(2));
+  function show(k){ stage.querySelectorAll("[data-step]").forEach(el=>{ el.classList.toggle("show", Number(el.dataset.step) < k); }); }
+  function setLog(k){
+    if(k === 0){ log.innerHTML = "起点：只有 7 个叶子（指令），还没有合并。点「下一步」开始。"; return; }
+    const mu = internals[k-1];
+    log.innerHTML = `第 ${k} 步：合并 <b>${nm(mu.children[0])}</b>(${mu.children[0].p.toFixed(2)}) 与 <b>${nm(mu.children[1])}</b>(${mu.children[1].p.toFixed(2)}) → ${mu.p.toFixed(2)}`;
+    if(k === total){
+      const leaves = [];
+      (function walk(n,code){ if(n.children){ walk(n.children[0],code+"0"); walk(n.children[1],code+"1"); } else leaves.push({label:n.label,len:(code||"0").length}); })(root,"");
+      const avg = leaves.reduce((s,l)=>{ const f=freqs.find(x=>x.label===l.label); return s + (f?f.p:0)*l.len; }, 0);
+      log.innerHTML += `　✅ 完成：码长 ${leaves.map(l=>l.label+"="+l.len).join("，")}；平均 = <b>${avg.toFixed(2)}</b>`;
+    }
+  }
+  function setFrame(k){ frame = Math.max(0, Math.min(total,k)); show(frame); setLog(frame); }
+  function pause(){ playing = false; clearInterval(timer); timer = null; ctl.querySelector('[data-act="play"]').textContent = "▶ 播放"; }
+  function play(){ if(playing) return; playing = true; ctl.querySelector('[data-act="play"]').textContent = "⏸ 暂停"; timer = setInterval(()=>{ if(frame >= total){ pause(); return; } setFrame(frame+1); }, 1200/speed); }
+  ctl.querySelector('[data-act="play"]').addEventListener("click", ()=>{ playing ? pause() : play(); });
+  ctl.querySelector('[data-act="prev"]').addEventListener("click", ()=>{ pause(); setFrame(frame-1); });
+  ctl.querySelector('[data-act="next"]').addEventListener("click", ()=>{ pause(); setFrame(frame+1); });
+  ctl.querySelector('[data-act="reset"]').addEventListener("click", ()=>{ pause(); setFrame(0); });
+  ctl.querySelectorAll("[data-speed]").forEach(b=>b.addEventListener("click", ()=>{ speed = Number(b.dataset.speed); ctl.querySelectorAll("[data-speed]").forEach(x=>x.classList.toggle("on", x===b)); if(playing){ pause(); play(); } }));
+  setFrame(0);
+}
+
+/* ============ 通用 ============ */
+function scrollTop(){ window.scrollTo({top:0,behavior:"smooth"}); }
+function bindGo(){
+  document.querySelectorAll("[data-go]").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const go = el.dataset.go;
+      if(go==="mod"){ state.mi=Number(el.dataset.mi); state.li=0; state.step=0; state.tab="lesson"; save(); render(); scrollTop(); }
+      else if(go==="first"){ state.mi=0; state.li=0; state.step=0; state.tab="lesson"; save(); render(); scrollTop(); }
+      else if(go==="resume"){ state.tab = state.done.length>0 ? "lesson" : "home"; save(); render(); scrollTop(); }
+    });
+  });
+}
+
+/* ============ 启动 ============ */
+if(!["home","lesson","practice","quiz","cards"].includes(state.tab)) state.tab="home";
+if(state.tab==="lesson" && (!CURRICULUM[state.mi] || !CURRICULUM[state.mi].lessons[state.li])){ state.tab="home"; }
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===state.tab));
+initQAWidget();
+var ksBtn = document.getElementById("openKsBtn");
+if(ksBtn) ksBtn.addEventListener("click", ()=>{ openKs(""); });
+render();
+</script>
+</body>
+</html>

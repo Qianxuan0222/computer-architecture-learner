@@ -1,0 +1,7 @@
+{
+  "apiKey": "",
+  "baseUrl": "https://api.deepseek.com",
+  "model": "deepseek-v4-pro",
+  "effort": "max",
+  "port": 8765
+}

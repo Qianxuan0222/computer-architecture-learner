@@ -1,0 +1,30 @@
+#include <windows.h>
+
+1 ICON "app.ico"
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080404b0"
+    BEGIN
+      VALUE "CompanyName", "千萱 (Qianxuan0222)"
+      VALUE "FileDescription", "计算机系统结构 · 总学习器"
+      VALUE "FileVersion", "1.0.0.0"
+      VALUE "InternalName", "zongxuexi"
+      VALUE "LegalCopyright", "Copyright © 2026 千萱"
+      VALUE "OriginalFilename", "总学习器.exe"
+      VALUE "ProductName", "计算机系统结构 总学习器"
+      VALUE "ProductVersion", "1.0.0.0"
+      VALUE "Comments", "https://github.com/Qianxuan0222"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x804, 1200
+  END
+END
