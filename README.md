@@ -35,7 +35,7 @@
 
 ```json
 {
-  "apiKey": "sk-你的Key",
+  "apiKey": "YOUR_API_KEY",
   "baseUrl": "https://api.deepseek.com",
   "model": "deepseek-v4-pro",
   "effort": "max",
@@ -89,6 +89,7 @@ go build -ldflags "-H windowsgui -s -w" -o 总学习器.exe .
 ## 安全提醒
 
 - API Key 只保存在本机 `config.json`（或内置配置）里，不会上传；
+- 仓库里的 `source/config.json` 请保持 `apiKey` 为空；真实 Key 只放在 **exe 同目录**的 `config.json`；
 - 公开仓库**不要提交**带 Key 的 `config.json`、`webview-data/` 或个人版 exe；
 - 如果 Key 曾经泄露，请到 DeepSeek 控制台吊销并重新生成。
 
