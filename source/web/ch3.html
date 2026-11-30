@@ -529,16 +529,31 @@ function bindLesson(){
 
 /* ============ 练题（随机生成 + 判分） ============ */
 let practiceMode = "amdahl";
+const PRACTICE_TABS = {
+  ch1: [["amdahl","🧮 Amdahl 加速比"],["cpu","⏱️ CPU 时间 / CPI"]],
+  ch2: [["huffman","🌳 哈夫曼平均码长"],["redundancy","📊 信息冗余量"]],
+  ch3: [["cacheaddr","🧩 地址位数 / 目录表"],["lru","🔁 FIFO/LRU 命中"],["cacheperf","⚡ T / Sp"]],
+  ch4: [["pipe","📈 流水线 TP/η/Sp"]],
+  ch5: [["perm","🔀 互连函数"],["staran","🕸️ STARAN XOR"]]
+};
 function renderPractice(){
+  const tabs = PRACTICE_TABS[CHAPTER_ID] || PRACTICE_TABS.ch1;
+  if(!tabs.some(t=>t[0]===practiceMode)) practiceMode = tabs[0][0];
   $("#app").innerHTML = `<div class="center">
-    <div class="row" style="margin-bottom:16px">
-      <button class="btn ${practiceMode==='amdahl'?'primary':'ghost'}" data-practice-tab="amdahl">🧮 Amdahl 加速比</button>
-      <button class="btn ${practiceMode==='cpu'?'primary':'ghost'}" data-practice-tab="cpu">⏱️ CPU 时间 / CPI</button>
-    </div>
-    <div id="practiceBody"></div>
-  </div>`;
+    <div class="row" style="margin-bottom:16px">` +
+    tabs.map(t=>`<button class="btn ${practiceMode===t[0]?'primary':'ghost'}" data-practice-tab="${t[0]}">${t[1]}</button>`).join("") +
+    `</div><div id="practiceBody"></div></div>`;
   document.querySelectorAll("[data-practice-tab]").forEach(b=>b.addEventListener("click",()=>{ practiceMode=b.dataset.practiceTab; renderPractice(); }));
-  if(practiceMode==="amdahl") genAmdahl(); else genCPU();
+  if(practiceMode==="amdahl") genAmdahl();
+  else if(practiceMode==="cpu") genCPU();
+  else if(practiceMode==="huffman") genHuffman();
+  else if(practiceMode==="redundancy") genRedundancy();
+  else if(practiceMode==="cacheaddr") genCacheAddr();
+  else if(practiceMode==="lru") genLRU();
+  else if(practiceMode==="cacheperf") genCachePerf();
+  else if(practiceMode==="pipe") genPipe();
+  else if(practiceMode==="perm") genPerm();
+  else if(practiceMode==="staran") genStaran();
 }
 
 function genAmdahl(){
@@ -619,6 +634,138 @@ function genCPU(){
       stp.innerHTML=`CPI = ${p1}%×${c1} + ${p2}%×${c2}<br>= ${(p1/100*c1).toFixed(2)} + ${(p2/100*c2).toFixed(2)} ≈ <code>${cpi.toFixed(2)}</code>`;
     });
   }
+}
+
+
+/* ===== 各章练题生成器 ===== */
+function practiceResult(ans, steps, unit){
+  const v = parseFloat($("#answ").value);
+  const res = $("#res"), stp = $("#stp");
+  if(isNaN(v)){ res.className="result no"; res.textContent="请输入数字"; return; }
+  const tol = Math.max(Math.abs(ans)*0.02, 0.02);
+  const ok = Math.abs(v-ans) <= tol;
+  res.className = "result " + (ok?"ok":"no");
+  res.innerHTML = (ok?"✅ 正确！":"❌ 再想想。") + " 正确答案：<b>" + ans.toFixed(2) + (unit||"") + "</b>";
+  stp.style.display="block"; stp.innerHTML = steps;
+}
+function practiceShell(title, prob, placeholder, ans, steps, unit){
+  $("#practiceBody").innerHTML = `<div class="pcard">
+    <h3>${title}</h3>
+    <div class="prob">${prob}</div>
+    <div class="row"><input type="number" step="0.01" id="answ" placeholder="${placeholder}"><button class="btn primary" id="chk">提交答案</button></div>
+    <div class="result" id="res"></div><div class="steps" id="stp"></div></div>`;
+  $("#chk").addEventListener("click", ()=>practiceResult(ans, steps, unit));
+}
+
+function genHuffman(){
+  const w = [rand([6,7,8,9]), rand([4,5,6]), rand([2,3,4]), rand([1,2]), rand([1,2])];
+  const total = w.reduce((a,b)=>a+b,0);
+  let arr = w.slice(), mergeSum = 0, log = [];
+  while(arr.length>1){
+    arr.sort((a,b)=>a-b);
+    const a = arr.shift(), b = arr.shift(), m = a+b;
+    mergeSum += m; log.push(`${a} + ${b} = ${m}`); arr.push(m);
+  }
+  const avg = mergeSum/total;
+  const steps = "合并过程：<br>" + log.map((s,i)=>`第 ${i+1} 步：${s}`).join("<br>") +
+    `<br>平均码长 = 各次合并结果之和 / 总频率 = ${mergeSum} / ${total} ≈ <b>${avg.toFixed(2)}</b>`;
+  practiceShell("🌳 哈夫曼平均码长", `5 条指令的出现频率比例为 <b>${w.join(" : ")}</b>。求哈夫曼编码的平均码长（保留 2 位小数）。`, "输入平均码长", avg, steps);
+}
+
+function genRedundancy(){
+  const H = rand([2.0,2.1,2.17,2.2,2.3,2.4]);
+  const L = rand([2.2,2.3,2.4,2.5,2.6,3.0]);
+  const r = (1 - H/L) * 100;
+  const steps = `冗余量 = (1 − H / L) × 100%<br>= (1 − ${H} / ${L}) × 100%<br>≈ <b>${r.toFixed(2)}%</b>`;
+  practiceShell("📊 信息冗余量", `某编码的熵 <b>H = ${H}</b> 位，平均码长 <b>L = ${L}</b> 位。求信息冗余量（百分比，保留 2 位小数）。`, "输入冗余量(%)", r, steps, "%");
+}
+
+function genCacheAddr(){
+  const mainMB = rand([1,2,4,8]);
+  const cacheKB = rand([16,32,64,128]);
+  const block = rand([16,32,64]);
+  const ways = rand([1,4]);
+  const addr = Math.log2(mainMB*1024*1024);
+  const off = Math.log2(block);
+  const blocks = (cacheKB*1024)/block;
+  const sets = blocks/ways;
+  const idx = Math.log2(sets);
+  const tag = addr - idx - off;
+  const kind = ways===1 ? "直接相联" : "4 路组相联";
+  const ask = rand(["tag","idx","entries"]);
+  let ans, prob, steps;
+  if(ask==="tag"){
+    ans = tag;
+    prob = `主存 ${mainMB}MB、Cache ${cacheKB}KB、块 ${block}B、${kind}。求区号(tag)位数。`;
+    steps = `地址 ${addr} 位；块内 ${off} 位；${ways===1?"块号":"组号"} ${idx} 位；tag = ${addr} − ${idx} − ${off} = <b>${tag}</b>`;
+  } else if(ask==="idx"){
+    ans = idx;
+    prob = `主存 ${mainMB}MB、Cache ${cacheKB}KB、块 ${block}B、${kind}。求${ways===1?"块号":"组号"}位数。`;
+    steps = `Cache 块数 = ${cacheKB}KB / ${block}B = ${blocks}；${ways===1?`块号 = log2(${blocks})`:`组数 = ${blocks}/4 = ${sets}`} = <b>${idx}</b> 位`;
+  } else {
+    ans = blocks;
+    prob = `主存 ${mainMB}MB、Cache ${cacheKB}KB、块 ${block}B、${kind}。求目录表项数。`;
+    steps = `目录项数 = Cache 块数 = ${cacheKB}KB / ${block}B = <b>${blocks}</b>`;
+  }
+  practiceShell("🧩 地址位数 / 目录表", prob, "输入整数", ans, steps);
+}
+
+function genLRU(){
+  let stream, hits, log;
+  do {
+    stream = Array.from({length:10}, ()=>rand([1,2,3,4,5]));
+    let cache = [], recency = []; hits = 0; log = [];
+    stream.forEach((b,i)=>{
+      const hit = cache.includes(b);
+      if(hit){ hits++; recency = [b].concat(recency.filter(x=>x!==b)); }
+      else if(cache.length<3){ cache.push(b); recency=[b].concat(recency); }
+      else { const v=recency[recency.length-1]; cache=cache.filter(x=>x!==v); cache.push(b); recency=[b].concat(recency.filter(x=>x!==v)); }
+      log.push(`${i+1}:${b}${hit?"命中":"缺页"} → [${cache.join(",")}]`);
+    });
+  } while(hits===0 || hits===stream.length);
+  const steps = "LRU 过程：<br>" + log.join("<br>") + `<br>命中次数 = <b>${hits}</b>`;
+  practiceShell("🔁 LRU 命中次数", `访问块号序列：<b>${stream.join(", ")}</b>，Cache 有 3 块，采用 LRU。求命中次数。`, "输入命中次数", hits, steps);
+}
+
+function genCachePerf(){
+  const Tc = rand([1,2,4,5,10]);
+  const Tm = rand([50,100,150,200]);
+  const Hc = rand([0.8,0.85,0.9,0.95,0.98]);
+  const T = Hc*Tc + (1-Hc)*Tm;
+  const steps = `T = Hc·Tc + (1−Hc)·Tm<br>= ${Hc}×${Tc} + ${(1-Hc).toFixed(2)}×${Tm}<br>≈ <b>${T.toFixed(2)} ns</b>`;
+  practiceShell("⚡ Cache 等效周期", `Tc = ${Tc} ns，Tm = ${Tm} ns，命中率 Hc = ${Hc}。求等效访问周期 T（ns，保留 2 位小数）。`, "输入 T(ns)", T, steps, " ns");
+}
+
+function genPipe(){
+  const m = rand([3,4,5]);
+  const dt = Array(m).fill(1);
+  const b = rand(Array.from({length:m},(_,i)=>i));
+  dt[b] = rand([2,3]);
+  const n = rand([6,10,15,20]);
+  const sum = dt.reduce((a,c)=>a+c,0);
+  const dmax = Math.max(...dt);
+  const T = sum + (n-1)*dmax;
+  const steps = `ΣΔti = ${sum}Δt，瓶颈 = ${dmax}Δt<br>T = ΣΔti + (n−1)·Δtmax = ${sum} + ${n-1}×${dmax} = <b>${T}Δt</b>`;
+  practiceShell("📈 流水线总时间", `${m} 段流水线，各段时间为 <b>${dt.join("、")}</b> Δt（第 ${b+1} 段是瓶颈），连续输入 n = ${n} 条指令。求总时间 T（单位 Δt）。`, "输入 T(Δt)", T, steps, "Δt");
+}
+
+function genPerm(){
+  const kind = rand(["exchange","shuffle","butterfly","add"]);
+  const j = rand([1,2,3,4,5,6]);
+  let f, name, steps;
+  if(kind==="exchange"){ f = j ^ 1; name="交换 E（第 0 位取反）"; steps = `${j} = ${j.toString(2).padStart(3,"0")}，第 0 位取反 → ${f.toString(2).padStart(3,"0")} = <b>${f}</b>`; }
+  else if(kind==="shuffle"){ f = ((j<<1)&7) | (j>>2); name="全混洗（位左循环移 1 位）"; steps = `${j} = ${j.toString(2).padStart(3,"0")}，左循环移 1 位 → ${f.toString(2).padStart(3,"0")} = <b>${f}</b>`; }
+  else if(kind==="butterfly"){ f = ((j&1)<<2) | (j&6) | ((j>>2)&1); name="蝶式 β（首末位交换）"; steps = `${j} = ${j.toString(2).padStart(3,"0")}，交换最高位与最低位 → ${f.toString(2).padStart(3,"0")} = <b>${f}</b>`; }
+  else { const k=rand([1,2,3,4,5,6,7]); f=(j+k)%8; name=`移数 a(X)=(X+${k}) mod 8`; steps = `(${j} + ${k}) mod 8 = <b>${f}</b>`; }
+  practiceShell("🔀 互连函数", `N=8，${name}。求 ${j} 映射到的编号。`, "输入 0~7", f, steps);
+}
+
+function genStaran(){
+  const x = rand([0,1,2,3,4,5,6,7]);
+  const c = rand([0,1,2,3,4,5,6,7]);
+  const out = x ^ c;
+  const steps = `${x} = ${x.toString(2).padStart(3,"0")}，控制 ${c} = ${c.toString(2).padStart(3,"0")}<br>按位异或 → ${out.toString(2).padStart(3,"0")} = <b>${out}</b>`;
+  practiceShell("🕸️ STARAN 连接", `三级 STARAN（N=8），输入 ${x}，级控制字 ${c}。求输出端编号。`, "输入 0~7", out, steps);
 }
 
 /* ============ 测验 ============ */
@@ -1011,7 +1158,7 @@ function ensureKsDrawer(){
     '<div class="ks-tabb"><button data-kstab="know" class="active">📖 知识点索引</button><button data-kstab="notes">📝 我的笔记</button></div>',
     '<div class="ks-dbody">',
       '<div id="ksKnowPane"><input id="ksSearch" class="ks-search" placeholder="搜索知识点，如：层次结构 / Flynn / Amdahl"><div id="ksList"></div></div>',
-      '<div id="ksNotesPane" style="display:none"><div class="note-toolbar"><button class="ks-addnote" id="ksAddNote">＋ 新建笔记</button><button class="ks-addnote" id="ksExportNotes">导出</button><label class="ks-addnote" style="display:inline-block">导入<input type="file" id="ksImportNotes" accept="application/json" hidden></label></div><div id="ksNoteList"></div></div>',
+      '<div id="ksNotesPane" style="display:none"><div class="note-toolbar"><button class="ks-addnote" id="ksAddNote">＋ 新建笔记</button><button class="ks-addnote" id="ksExportNotes">导出</button><button class="ks-addnote" id="ksSyncNotes">刷新</button><label class="ks-addnote" style="display:inline-block">导入<input type="file" id="ksImportNotes" accept="application/json" hidden></label></div><div id="ksNoteList"></div></div>',
     '</div>'
   ].join("");
   document.body.appendChild(bd); document.body.appendChild(dr);
@@ -1024,13 +1171,14 @@ function ensureKsDrawer(){
       const tab = b.dataset.kstab;
       $("#ksKnowPane").style.display = tab==="know" ? "" : "none";
       $("#ksNotesPane").style.display = tab==="notes" ? "" : "none";
-      if(tab==="notes") renderNotes();
+      if(tab==="notes"){ pullNotesFromServer(); renderNotes(); }
     });
   });
   $("#ksSearch").addEventListener("input", renderKsKnow);
   $("#ksAddNote").addEventListener("click", addNote);
   $("#ksExportNotes").addEventListener("click", exportNotes);
   $("#ksImportNotes").addEventListener("change", importNotes);
+  $("#ksSyncNotes").addEventListener("click", pullNotesFromServer);
 }
 function ksEntryHtml(it){
   const go = it.mi!=null ? '<span class="ks-go" data-mi="'+it.mi+'" data-li="'+it.li+'">去学这一节 →</span>' : "";
@@ -1086,7 +1234,41 @@ function loadNotes(){
   if(changed){ try{ localStorage.setItem(NOTES_KEY, JSON.stringify(arr)); }catch(e){} }
   return arr;
 }
-function saveNotes(arr){ try{ localStorage.setItem(NOTES_KEY, JSON.stringify(arr)); }catch(e){} }
+let notesPushTimer = null;
+function pushNotesToServer(arr){
+  if(location.protocol === "file:") return;
+  clearTimeout(notesPushTimer);
+  notesPushTimer = setTimeout(function(){
+    try{
+      fetch("/api/notes", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(arr) }).catch(function(){});
+    }catch(e){}
+  }, 250);
+}
+function pullNotesFromServer(){
+  if(location.protocol === "file:") return;
+  fetch("/api/notes", { cache:"no-store" }).then(function(r){ return r.ok ? r.json() : null; }).then(function(data){
+    if(!Array.isArray(data)) return;
+    var local = [];
+    try{ local = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]"); }catch(e){ local = []; }
+    if(!Array.isArray(local)) local = [];
+    var map = new Map();
+    local.forEach(function(n){ if(n && n.id) map.set(n.id, n); });
+    data.forEach(function(n){
+      if(!n || !n.id) return;
+      var old = map.get(n.id);
+      if(!old || (n.updatedAt || 0) > (old.updatedAt || 0)) map.set(n.id, n);
+    });
+    var merged = Array.from(map.values()).sort(function(a,b){ return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    try{ localStorage.setItem(NOTES_KEY, JSON.stringify(merged)); }catch(e){}
+    var pane = document.getElementById("ksNotesPane");
+    if(pane && pane.style.display !== "none") renderNotes();
+    if(merged.length > data.length) pushNotesToServer(merged);
+  }).catch(function(){});
+}
+function saveNotes(arr){
+  try{ localStorage.setItem(NOTES_KEY, JSON.stringify(arr)); }catch(e){}
+  pushNotesToServer(arr);
+}
 function newNote(extra){
   const arr = loadNotes();
   const n = Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), ch: CHAPTER_ID, title: "", content: "", q: "", a: "", updatedAt: Date.now() }, extra || {});
@@ -1214,6 +1396,7 @@ function saveNoteModal(){
   renderNotes(); closeNoteModal();
 }
 
+setTimeout(pullNotesFromServer, 400);
 function openKs(rawText){
   ensureKsDrawer();
   ksState.related = rawText ? searchQA(rawText).map(x=>x.item) : [];

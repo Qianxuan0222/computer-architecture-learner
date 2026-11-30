@@ -1,5 +1,6 @@
 # 本地数据
 webview-data/
+notes.json
 *.log
 
 # 构建产物

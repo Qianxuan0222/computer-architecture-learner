@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	webview2 "github.com/jchv/go-webview2"
@@ -88,6 +89,39 @@ func health(w http.ResponseWriter, r *http.Request) {
 		"ok": true, "hasKey": cfg.APIKey != "", "model": cfg.Model,
 		"baseUrl": cfg.BaseURL, "hasKnowledge": len(knowledge) > 0,
 	})
+}
+
+var notesMu sync.Mutex
+
+func notesFile() string {
+	exe, _ := os.Executable()
+	return filepath.Join(filepath.Dir(exe), "notes.json")
+}
+
+func notesHandler(w http.ResponseWriter, r *http.Request) {
+	notesMu.Lock()
+	defer notesMu.Unlock()
+	switch r.Method {
+	case "GET":
+		b, err := os.ReadFile(notesFile())
+		if err != nil || len(b) == 0 {
+			b = []byte("[]")
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Write(b)
+	case "POST":
+		b, _ := io.ReadAll(io.LimitReader(r.Body, 5<<20))
+		var arr []json.RawMessage
+		if json.Unmarshal(b, &arr) != nil {
+			jsonResp(w, 400, map[string]string{"error": "bad_json"})
+			return
+		}
+		os.WriteFile(notesFile(), b, 0644)
+		jsonResp(w, 200, map[string]interface{}{"ok": true, "count": len(arr)})
+	default:
+		w.WriteHeader(405)
+	}
 }
 
 func chat(w http.ResponseWriter, r *http.Request) {
@@ -230,6 +264,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/health", health)
+	mux.HandleFunc("/api/notes", notesHandler)
 	mux.HandleFunc("/api/chat", chat)
 	mux.HandleFunc("/go", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/"+url.PathEscape("总学习器.html"), http.StatusFound)
