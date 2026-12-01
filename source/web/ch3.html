@@ -1396,7 +1396,7 @@ function saveNoteModal(){
   renderNotes(); closeNoteModal();
 }
 
-setTimeout(pullNotesFromServer, 400);
+setTimeout(function(){ try{ loadNotes(); }catch(e){} pullNotesFromServer(); }, 400);
 function openKs(rawText){
   ensureKsDrawer();
   ksState.related = rawText ? searchQA(rawText).map(x=>x.item) : [];
